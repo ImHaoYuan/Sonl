@@ -8,6 +8,7 @@ abstract final class AppRadii {
   static const double sm = 12;
   static const double md = 16;
   static const double lg = 24; // 卡片标准圆角
+  static const double xl = 32; // 头图/大容器圆角
   static const double pill = 999;
 }
 
@@ -30,6 +31,10 @@ abstract final class AppShadows {
   ];
 
   static const List<BoxShadow> darkCard = [
-    BoxShadow(color: AppColors.darkShadow, blurRadius: 16, offset: Offset(0, 6)),
+    BoxShadow(
+      color: AppColors.darkShadow,
+      blurRadius: 16,
+      offset: Offset(0, 6),
+    ),
   ];
 }

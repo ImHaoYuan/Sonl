@@ -122,17 +122,18 @@ abstract final class AppTheme {
       primary: textPrimary,
       secondary: textSecondary,
     );
-    final scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
-      brightness: brightness,
-    ).copyWith(
-      primary: AppColors.primary,
-      onPrimary: AppColors.onPrimary,
-      primaryContainer: AppColors.primarySoft,
-      surface: surface,
-      onSurface: textPrimary,
-      error: AppColors.danger,
-    );
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: AppColors.primary,
+          brightness: brightness,
+        ).copyWith(
+          primary: AppColors.primary,
+          onPrimary: AppColors.onPrimary,
+          primaryContainer: AppColors.primarySoft,
+          surface: surface,
+          onSurface: textPrimary,
+          error: AppColors.danger,
+        );
 
     return ThemeData(
       useMaterial3: true,

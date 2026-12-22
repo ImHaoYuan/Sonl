@@ -1,13 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sonl/app.dart';
 
 void main() {
-  testWidgets('占位首页渲染 Sonl 与环境地址', (tester) async {
+  testWidgets('启动页渲染 Sonl 并在无登录态时进入登录页', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+
     await tester.pumpWidget(const ProviderScope(child: SonlApp()));
 
     expect(find.text('Sonl'), findsWidgets);
-    expect(find.textContaining('API_BASE'), findsOneWidget);
-    expect(find.textContaining('WS_BASE'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('还没有账号？去注册'), findsOneWidget);
   });
 }
