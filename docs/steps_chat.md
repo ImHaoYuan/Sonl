@@ -16,9 +16,9 @@
 | C2 | M1 | 单聊收发与乐观更新 | ✅ 2026-12-23（`WsChatTransport` + 失败重试 + `afterSeq` 补拉） |
 | C3 | M2 | 群聊与群详情 | ✅ 2026-12-23（发送者昵称/头像，群详情接 REST） |
 | C4 | M2 | 未读角标与应用内提示 | ✅ 2026-12-23（初版：全局 WS 收件箱 + 横幅跳转 + 本地通知；真机通知待验） |
-| C5 | M2 | 输入中、在线状态、已读 | ⏳ P2 后置（`typing` 不做；已读上报已接 REST） |
-| C6 | M3 | 长列表性能与异常路径 | ⏳ 待开始 |
-| C7 | M4 | 交互打磨与演示走查 | ⏳ 待开始 |
+| C5 | M2 | 输入中、在线状态、已读 | ✅ 2026-12-24（PR #4：输入/在线/已读已接入；typing 发送默认关闭，待 A 支持；好友列表实时在线待 B 接入） |
+| C6 | M3 | 长列表性能与异常路径 | ✅ 2026-12-24（PR #4：按需列表/历史分页/失败重试；图片缓存与离线排队未做，真机帧率待 D5） |
+| C7 | M4 | 交互打磨与演示走查 | ✅ 2026-12-24（PR #4：发送反馈与发送成功 Rive 触发；真机演示走查待 D5） |
 
 ---
 
@@ -65,10 +65,11 @@
 ## C5 输入中、在线状态、已读
 
 - 目标：`typing` 与 `presence` 帧的收发与展示；单聊已读标记。
-- 涉及文件：`app/lib/features/chat/widgets/typing_indicator.dart`、`core/ws/handlers/presence_handler.dart`。
+- 涉及文件：`app/lib/features/chat/widgets/typing_indicator.dart`、`core/ws/presence_handler.dart`。
 - 完成判据：对方输入时顶部显示"正在输入…"并在 3s 后消失；好友列表在线点实时变化；已读回执随 `msg.read` 更新。
 - 依赖：C2、A5。
 - 评分项：私聊群聊 10（体验加成）。
+- 现状（2026-12-24，PR #4）：已新增 `chat_activity.dart` / `chat_activity_provider.dart` / `presence_handler.dart` / `notifiers/{typing,read_receipt}_notifier.dart` 并接入聊天页；`typing` 发送由 `SONL_TYPING_SUPPORTED` 开关控制、默认关闭（服务端未支持）；好友列表可监听 `chatActivityProvider` 的 `presence`（B 侧待接入）。
 
 ## C6 长列表性能与异常路径
 
@@ -77,6 +78,7 @@
 - 完成判据：1000 条消息滚动无明显掉帧；上滑分页无重复；断网时输入栏提示离线且允许排队发送。
 - 依赖：C2、D1（本地库）。
 - 评分项：AC-19、NFR-01。
+- 现状（2026-12-24，PR #4）：已改为按需 `ListView.builder`、历史分页去重/失败重试、千条消息演示与长文本换行；图片缓存、断网排队发送未做；真机帧率待 D5 联调。
 
 ## C7 交互打磨与演示走查
 
@@ -85,3 +87,4 @@
 - 完成判据：发送成功有轻量动效；连续快速发送不卡顿；演示脚本走查一遍无阻断。
 - 依赖：C1 ~ C6。
 - 评分项：交互流畅、答辩印象。
+- 现状（2026-12-24，PR #4）：已加入发送反馈、发送成功 `send_delight.riv` Rive 触发、连续发送/切换会话交互测试；真机演示走查待 D5。

@@ -2,12 +2,12 @@
 
 > 先读本文件，再按「任务 → 最小必读」只读所需章节，勿通读全部文档。进度看 `docs/steps.md` 与 `memory/index.md`；规则见 `AGENTS.md`。
 
-## 现状快照（2026-12-23）
+## 现状快照（2026-12-24）
 
 - 技术栈：Flutter 客户端 `app/` + Dart shelf 服务端 `server/`；4 人分工：A 服务端 / B 框架账号 / C 聊天 / D 搜索+Rive+部署+报告。
-- 仓库：本地 `main` 已合并 B/C/D 三个 PR 并完成 D1~D3 范围集成修复（Step 32~42，2026-12-23；本地提交领先 `origin/main`，未推送）；`docs/steps.md` 记录完整计划与执行记录。
-- 客户端 `app/`：B0~B5 + B7 初版（登录/注册/自动登录/路由守卫、三 Tab、会话/好友/群/申请/建群、搜索入口）、C0~C4 初版（真实 WS 客户端/重连、单聊/群聊收发与失败重试、群详情 REST、未读角标/应用内横幅/本地通知）、D0~D3（本地 SQLite 落库同步、搜索页 `/search` 分组高亮与 `msgId` 定位、4 个 Rive 资产编译通过）；`flutter test` 75 项通过，`flutter analyze` 0 error。
-- 未做（留后续）：B6 个人/编辑资料/设置页、B7 完整打磨、C5 P2（输入中/已读展示）、C6/C7、D4 Rive 四处集成、D5 安卓打包与真机验证、D6 验收、D7 报告、A6/A7。
+- 仓库：`main` 已合并 B/C/D 三个 PR 并完成 D1~D3 范围集成修复（Step 32~42，2026-12-23）及文档导航优化（Step 43~46）；2026-12-24 已合并 C 的 PR #4（C5~C7，`3491142`）并推送 `origin/main`；`docs/steps.md` 记录完整计划与执行记录。
+- 客户端 `app/`：B0~B5 + B7 初版（登录/注册/自动登录/路由守卫、三 Tab、会话/好友/群/申请/建群、搜索入口）、C0~C4 初版（真实 WS 客户端/重连、单聊/群聊收发与失败重试、群详情 REST、未读角标/应用内横幅/本地通知）、C5~C7（2026-12-24 PR #4：输入/在线/已读接入、历史分页与千条消息演示、发送成功 Rive 触发；typing 发送默认关闭待 A 支持）、D0~D3（本地 SQLite 落库同步、搜索页 `/search` 分组高亮与 `msgId` 定位、4 个 Rive 资产编译通过）；`flutter test` 86 项通过，`flutter analyze` 0 error/warning（18 条既有 info）。
+- 未做（留后续）：B6 个人/编辑资料/设置页、B7 完整打磨、C5 好友列表实时在线接入与 typing 服务端支持、C6 图片缓存/离线排队与真机帧率、C7 真机演示走查、D4 Rive 其余三处集成、D5 安卓打包与真机验证、D6 验收、D7 报告、A6/A7。
 - 服务端 A0~A5 + A3b 已上线：账号鉴权、WS 网关/心跳（同账号重连不误广播离线 `presence`）、单聊/群聊 `msg.send→ack/new`、`msg.read`、好友 REST（搜索/申请/同意/拒绝/列表/删除）+ `friend.request`、建群/成员管理（仅群主本人退群转移群主）+ `conversation.new`、会话/消息分页与 `afterSeq` 补拉 REST；seed 为 3 账号互为好友 + 3 单聊 + 1 三人群 + 50 条历史（`SONL_SEED_MESSAGE_COUNT` 可扩容）；`dart analyze` 0 issue、`dart test` 80 项通过、`dart format` 通过。
 - 上下文加载：默认只读本文件 + `memory/index.md` + `docs/steps.md`（当前待办）；完整文档目录见 `docs/index.md`；**已完成步骤明细在 `docs/archive/`，默认不读**，仅在查历史细节时按需查阅。
 - 协议 `docs/protocol.md` 已冻结（未实现的仅 `typing`）；逐日任务见 `docs/plan.md`。

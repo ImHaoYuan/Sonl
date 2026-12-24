@@ -45,6 +45,10 @@
 | 44 | 文档导航 | 收敛 README/入口/步骤的重复导航 | ✅ 2026-12-23 |
 | 45 | 文档标注 | 标注历史/专项文档并校验链接 | ✅ 2026-12-23 |
 | 46 | 文档收尾 | 追加会话记忆并复核改动 | ✅ 2026-12-23 |
+| 47 | 依赖修复 | 修复 Pub Cache 残包并重建依赖解析 | ✅ 2026-12-24 |
+| 48 | PR 验证 | 临时副本验证 PR #4 | ✅ 2026-12-24 |
+| 49 | PR 合并 | 合并 PR #4 到本地 main | ✅ 2026-12-24 |
+| 50 | 文档收尾 | 同步 C5~C7 文档与记忆 | ✅ 2026-12-24 |
 
 ## 已完成批次（已归档）
 
@@ -135,6 +139,30 @@
 
 ---
 
+## PR #4 合并与 IDE 报错处理计划（待确认，2026-12-24，Step 47~50）
+
+> 背景：
+> - 开放 PR #4（C，`B1gwisdom:codex/c-chat-completion` → `main`）：1 个提交 `c3c13eb`，基于当前 `main`（`68b23ec`），仅改 `app/lib/core/ws/presence_handler.dart`、`app/lib/features/chat/**` 与新增 C 测试/验收文档，不改 pubspec/入口/路由；PR 自述 `flutter test` 86 项通过、`flutter analyze` 无 error/warning（仅 info）。
+> - VS Code 红色报错根因：本机 Pub Cache（`C:\Users\Administrator\AppData\Local\Pub\Cache\hosted\mirrors.tuna.tsinghua.edu.cn%47dart-pub%47`）共 294 个包目录中 193 个目录只剩空文件夹、0 文件（含 `dio`/`flutter_riverpod`/`rive`/`sqflite`/`sqlite3`/`shelf_router` 等），而 `app/.dart_tool/package_config.json` 与 `server/.dart_tool/package_config.json` 仍指向这些残包，导致 `flutter analyze` 617 issues、`dart analyze` 976 issues（大量 `uri_does_not_exist`）。镜像源当前可访问（HTTP 200）。
+> - 工作区现状：`app/windows/flutter/generated_plugin_registrant.cc` 与 `generated_plugins.cmake` 存在既有未提交改动（与本次 PR/报错无关），处理时保留，不擅自回滚。
+> - 不包含：服务端 `typing` 协议实现、D4 Rive 其余三处集成、真机/安卓验收、无关重构。
+
+| Step | 目标 | 涉及文件 | 完成判据 |
+|---|---|---|---|
+| 47 | 修复 Pub Cache 残包并重建依赖解析：仅删除 0 文件的残包目录，运行 `flutter pub get`（`app/`）与 `dart pub get`（`server/`），复核 lock 改动 | 本机 Pub Cache 残包目录、`app/.dart_tool/**`、`server/.dart_tool/**`、可能 `pubspec.lock`（无必要不改） | `flutter analyze` 与 `dart analyze` 均无 error（仅既有 info/warning）；依赖可正常解析；`pubspec.lock` 无非预期变更（如有则汇报） |
+| 48 | 临时副本验证 PR #4：将 `pr/4` 导出到临时目录，执行 `flutter pub get`、`flutter analyze`、`flutter test`，并与 `main` 基线对比 | 仅临时目录 `C:\Users\Administrator\AppData\Local\Temp\opencode\pr4\**` | `flutter test` 全部通过（含 PR 新增 C 测试，预计 86 项）；analyze 无 error/warning（仅 info）；无回归；输出验证结论 |
+| 49 | 合并 PR #4 到本地 `main`：`git merge --no-ff refs/remotes/pr/4`，如冲突立即停止汇报；合并后复跑 `app` 测试 | `app/lib/features/chat/**`、`app/lib/core/ws/presence_handler.dart`、`app/test/features/chat/**` | 产生 1 个 merge commit；工作区干净（除既有生成文件改动）；`flutter test` 全通过 |
+| 50 | 文档与记忆收尾：更新 `docs/steps_chat.md`（C5~C7 状态与边界）、`docs/agent-context.md`、`docs/steps.md` 总览/执行记录；按确认追加 `memory/2026-12-24.md` 并同步 `memory/index.md` | 上述文档与记忆文件 | 文档与仓库实际一致；记忆记录实际结果；`git diff --stat` 仅涉及计划内文件 |
+
+**需确认 / 拍板：**
+
+1. 是否同意按 Step 47 清理 Pub Cache 中 0 文件的残包目录并重新 `pub get`（仅改本机缓存与 `.dart_tool`，不动仓库源码；镜像可访问）？
+2. PR #4 合并后是否推送 `origin/main`（推送后 GitHub PR #4 会自动显示 merged 并关闭）？若不推送则仅保留本地 merge。
+3. 是否同意本次按既有方式追加 `memory/2026-12-24.md` 并同步 `memory/index.md`？追加后是否需要优化记忆文件（默认不优化）？
+4. `docs/steps_chat.md` 中 C5 是否按“已接入但 typing 发送默认关闭（服务端未支持）/等待 A 支持”记录；C6/C7 记为“自动化测试已覆盖，真机验证待 D5 联调”？
+
+---
+
 ## 执行记录
 
 - 2026-12-21：D1/D2（Step 3、4.1~4.4.5，含 A0~A3）完成 → 明细见 `docs/archive/steps-2026-12-21.md`。
@@ -156,3 +184,7 @@
 - 2026-12-23：Step 42 完成：`app` 全量 `flutter test` 75 项通过、`flutter analyze` 0 error（仅 info）；`server` `dart analyze` 0 issue、`dart test` 80 项通过；本地启动服务端并用临时脚本完成 E2E（demo1/2/3 WS `auth.ok`、单聊 ack/new、`clientMsgId` 幂等、群聊三方扇出、重登后 `afterSeq` 补拉、`msg.read` 广播、`beforeSeq` 分页，输出 `E2E OK`）；同步 `steps_core.md`/`steps_chat.md`/`steps_extras.md`/`agent-context.md`/`rive/README.md`/`local-search.md` 状态，追加 `memory/2026-12-23.md` 并同步 `memory/index.md`；未推送远端。
 - 2026-12-23：D1~D3 范围补齐（Step 32~42）全部完成；D4~D7、B6/B7 完整打磨、C5 P2/C6/C7、A6/A7 留后续。
 - 2026-12-23：文档导航优化（Step 43~46）完成：新增 `docs/index.md` 总目录（覆盖全部 21 篇 Markdown）；README/agent-context/steps/development 收敛到总目录并同步 README 现状；`timeline.md` 标注历史跳转页；相对链接校验 45 条 0 失效；追加记忆并同步 `memory/index.md`（未优化既有记忆）。
+- 2026-12-24：Step 47 完成：清理本机 Pub Cache 中 193 个 0 文件残包目录并重新 `flutter pub get` / `dart pub get`；`app` `flutter analyze` 18 条 info（0 error/warning，退出码 1）、基线 `flutter test` 75 项通过；`server` `dart analyze` No issues；`pubspec.lock` 无变更。
+- 2026-12-24：Step 48 完成：PR #4 导出临时副本验证，`flutter analyze` 18 条 info（0 error/warning）、`flutter test` 86 项通过（含 PR 新增 C 活动状态/历史分页/交互测试）。
+- 2026-12-24：Step 49 完成：`git merge --no-ff refs/remotes/pr/4` 合并 PR #4 到本地 `main`（`3491142`），无冲突；合并后 `flutter test` 86 项通过、`flutter analyze` 18 条 info（0 error/warning）。
+- 2026-12-24：Step 50 完成：同步 `docs/steps_chat.md` C5~C7 状态与边界、`docs/agent-context.md` 快照、`docs/steps.md` 总览与执行记录；追加 `memory/2026-12-24.md` 并同步 `memory/index.md`（未优化既有记忆）；推送 `origin/main`。
