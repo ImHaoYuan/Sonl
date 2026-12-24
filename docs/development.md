@@ -106,6 +106,8 @@ dart run bin/server.dart          # 监听 0.0.0.0:8080
 .\run.ps1                          # 启动 + 打印本机局域网 IP
 ```
 
+服务端环境变量、日志、seed、烟测与排障详见 [`server/README.md`](../server/README.md)。
+
 健康检查：`curl http://localhost:8080/api/health`。放行防火墙（管理员 PowerShell）：
 
 ```powershell

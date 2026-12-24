@@ -49,6 +49,14 @@
 | 48 | PR 验证 | 临时副本验证 PR #4 | ✅ 2026-12-24 |
 | 49 | PR 合并 | 合并 PR #4 到本地 main | ✅ 2026-12-24 |
 | 50 | 文档收尾 | 同步 C5~C7 文档与记忆 | ✅ 2026-12-24 |
+| 51 | A6 | 启动输出局域网地址 | ✅ 2026-12-24 |
+| 52 | A6 | run.ps1 一键启动脚本 | ✅ 2026-12-24 |
+| 53 | A6 | 服务端说明文档与联调 | ✅ 2026-12-24 |
+| 54 | A7 | 统一请求日志中间件 | ✅ 2026-12-24 |
+| 55 | A7 | 错误兜底与 WS 加固 | ✅ 2026-12-24 |
+| 56 | A7 | 服务端烟测脚本 | ✅ 2026-12-24 |
+| 57 | A7 | 验证与文档记忆收尾 | ✅ 2026-12-24 |
+| 58 | A4+ | typing 帧服务端支持（可选） | ⏳ 待开始（本次未做，可选） |
 
 ## 已完成批次（已归档）
 
@@ -163,6 +171,31 @@
 
 ---
 
+## A6/A7 服务端收尾与可选 typing 计划（待确认，2026-12-24，Step 51~58）
+
+> 背景：服务端 A0~A5 + A3b 已上线并验证（`dart analyze` 0 issue、`dart test` 80 项通过、`dart format` 通过）；A 部分剩余 A6（局域网部署与联调）与 A7（加固、日志与演示保障）。`typing` 帧在协议 §4.1/§4.4 已定义但标记“未开始”，客户端 C5 发送由开关控制、默认关闭，待 A 支持。
+> 范围：只改 `server/` 及与 A 状态相关的文档（`docs/steps.md`、`docs/steps_server.md`、`docs/agent-context.md`、`docs/development.md`、`docs/protocol.md`；不主动改 D 负责的 `docs/deploy.md` / `docs/report.md`）；不改客户端代码与协议字段语义。
+> 验证边界：本机可验证 `0.0.0.0:8080` 监听、本机局域网 IP 的 health 请求、脚本启动、日志/错误/烟测/seed；手机浏览器访问与真机联调需手机或由用户确认后执行，防火墙放行命令需管理员权限。
+
+| Step | 目标 | 涉及文件 | 完成判据 |
+|---|---|---|---|
+| 51 | A6 启动输出局域网信息：启动时打印监听地址、本机局域网 IPv4 的 health/WS 地址与防火墙放行提示；`ServerConfig` 保持默认 `0.0.0.0:8080`；拆出可测试的地址格式化函数 | `server/lib/network_info.dart`（新增）、`server/lib/config.dart`（按需）、`server/bin/server.dart`、`server/test/network_info_test.dart`（新增） | `dart analyze` 0 issue；新单测覆盖多网卡/无局域网地址/自定义端口的 URL 格式化；实际启动日志包含 `http://<局域网IP>:8080/api/health` |
+| 52 | A6 提供 `server/run.ps1`：切到脚本目录、检查 `dart`、按需 `dart pub get`、启动服务端（可选 `-Seed` 先执行 seed）、出错暂停窗口保留提示 | `server/run.ps1`（新增） | PowerShell 语法解析通过；脚本实际启动服务端并打印局域网地址（可用带超时的后台启动验证）；双击运行出错时窗口不闪退 |
+| 53 | A6 文档与联调：新增 `server/README.md`，写明 `run.ps1`/命令行启动、环境变量（`SONL_HOST/PORT/DB_PATH/JWT_SECRET/SONL_SEED_MESSAGE_COUNT`）、防火墙放行命令、手机访问 health 检查、真机/热点排查、seed 与演示账号、日志与统一错误码说明；同步 `docs/development.md` §3.2 指向 `server/README.md` 与 `docs/steps_server.md` A6 状态 | `server/README.md`（新增）、`docs/development.md`、`docs/steps_server.md` | 文档含完整启动/防火墙/验证命令；本机执行 `curl.exe --noproxy "*" http://<局域网IP>:8080/api/health` 返回 200；手机实测若当前无设备则如实标注待 D5/用户联调 |
+| 54 | A7 请求日志中间件：记录每个 HTTP 请求的时间、方法、路径、状态码与耗时（毫秒）；异常路径同样记录；测试中可注入/捕获输出，避免刷屏 | `server/lib/middleware/logging_middleware.dart`（新增）、`server/lib/app.dart`、`server/test/logging_middleware_test.dart`（新增） | 单测验证成功/404/异常请求均输出含方法、路径、状态、耗时的日志；`dart analyze` 0 issue、`dart test` 全通过 |
+| 55 | A7 错误兜底与 WS 加固：核对 REST 未知路径/非法 JSON/未预期异常均返回统一错误信封；WS 帧处理异常不导致连接/进程崩溃；`bin/server.dart` 增加进程级异常兜底与更明确的启动/端口占用错误提示 | `server/lib/middleware/error_middleware.dart`、`server/lib/ws/ws_gateway.dart`、`server/lib/ws/handlers/`（按需）、`server/bin/server.dart`、`server/test/error_handling_test.dart`（新增/并入既有测试） | 单测覆盖未预期异常返回 500 `INTERNAL`、WS 内部异常回 `err(INTERNAL)` 且连接可用；`dart analyze` 0 issue、`dart test` 全通过 |
+| 56 | A7 服务端烟测脚本：新增 `server/tool/smoke.dart`，对运行中的服务端执行健康检查、demo 账号登录、WS `auth`/`ping-pong`、会话列表、单聊 `msg.send`→`ack`/`new` 等最小链路检查，失败返回非 0 并以 `SMOKE OK` 标示通过 | `server/tool/smoke.dart`（新增）、`server/README.md`（用法） | 本地启动服务端并 seed 后运行 `dart run tool/smoke.dart` 输出 `SMOKE OK` 且退出码 0；`dart analyze` 0 issue |
+| 57 | A7 验证与收尾：复验 `dart run tool/seed.dart` 幂等生成 3 用户 + 1 群 + 50 条消息；运行 `dart format`、`dart analyze`、`dart test` 与烟测；更新 `docs/steps.md`/`docs/steps_server.md`/`docs/agent-context.md` 状态（A6/A7）；按确认追加 `memory/2026-12-24.md` 并同步 `memory/index.md`（是否优化默认否） | `server/**`（按前序步骤）、上述文档、`memory/2026-12-24.md`、`memory/index.md`（经确认） | 全量验证通过并留档；seed 重复执行新增消息为 0；文档状态与仓库一致；`git diff --stat` 仅涉及计划内文件 |
+| 58 | （可选，待拍板）`typing` 帧服务端支持：校验成员身份，向会话内其他在线成员广播 `{convId, userId, typing}`；最后一次 `typing=true` 后 3 秒自动补发 `typing=false`，期间再次 `typing=true` 重置计时；连接关闭/替换时清理计时器；同步 `docs/protocol.md` 就绪状态与变更记录 | `server/lib/ws/handlers/typing_handler.dart`（新增）、`server/lib/ws/ws_gateway.dart`、`server/lib/app.dart`、`server/test/typing_test.dart`（新增）、`docs/protocol.md` | 单测覆盖非成员报错、广播给其他成员、3 秒自动 `false`、重复 `true` 重置计时、断开清理；`dart analyze` 0 issue、`dart test` 全通过；协议 `typing` 行改为“已上线” |
+
+**需确认 / 拍板：**
+
+1. 是否确认按 Step 51~57 执行 A6/A7，并顺带执行可选的 Step 58（`typing` 服务端支持，解锁 C5）？建议把 Step 58 一起做（范围小、有协议依据），若只想做 A6/A7 则跳过 Step 58。
+2. 本机验证时是否需要我请管理员权限执行防火墙放行命令（`New-NetFirewallRule -DisplayName "Sonl 8080" ...`）？若不执行，我只写文档并验证本机回环/局域网 IP 访问，手机访问留待真机阶段。
+3. 完成后是否提交本次改动（以及是否推送 `origin/main`）？记忆是否同意按既有方式追加 `memory/2026-12-24.md` 并同步 `memory/index.md`（追加后是否优化记忆文件，默认不优化）？
+
+---
+
 ## 执行记录
 
 - 2026-12-21：D1/D2（Step 3、4.1~4.4.5，含 A0~A3）完成 → 明细见 `docs/archive/steps-2026-12-21.md`。
@@ -188,3 +221,11 @@
 - 2026-12-24：Step 48 完成：PR #4 导出临时副本验证，`flutter analyze` 18 条 info（0 error/warning）、`flutter test` 86 项通过（含 PR 新增 C 活动状态/历史分页/交互测试）。
 - 2026-12-24：Step 49 完成：`git merge --no-ff refs/remotes/pr/4` 合并 PR #4 到本地 `main`（`3491142`），无冲突；合并后 `flutter test` 86 项通过、`flutter analyze` 18 条 info（0 error/warning）。
 - 2026-12-24：Step 50 完成：同步 `docs/steps_chat.md` C5~C7 状态与边界、`docs/agent-context.md` 快照、`docs/steps.md` 总览与执行记录；追加 `memory/2026-12-24.md` 并同步 `memory/index.md`（未优化既有记忆）；推送 `origin/main`。
+- 2026-12-24：Step 51 完成（A6）：新增 `server/lib/network_info.dart`（枚举非回环 IPv4 并格式化 health/WS 地址与防火墙提示）与 `server/test/network_info_test.dart`（5 项）；`bin/server.dart` 启动打印各网卡局域网地址；实测局域网 IP `http://10.190.35.92:8080/api/health` 返回 200；`dart analyze` 0 issue、单测 5 项通过。
+- 2026-12-24：Step 52 完成（A6）：新增 `server/run.ps1`（UTF-8 BOM 兼容 Windows PowerShell 5.1；按需 `pub get`、支持 `-Seed`/`-NoPause`、出错暂停）；PowerShell 语法解析通过；实测脚本启动服务并打印局域网地址，health 返回 200。
+- 2026-12-24：Step 53 完成（A6）：新增 `server/README.md`（启动、环境变量、防火墙命令、局域网/热点排查、seed、接口概览、错误码、日志/烟测、排障）；`docs/development.md` 链接服务端说明；`docs/steps_server.md` A6 标为完成（本机局域网 IP 验证通过，手机实测待真机联调）。
+- 2026-12-24：Step 54 完成（A7）：新增 `server/lib/middleware/logging_middleware.dart` 并挂在全局最外层，记录时间/方法/路径/状态码/耗时（WS 升级记 101，异常记 500）；新增 3 项日志单测通过。
+- 2026-12-24：Step 55 完成（A7）：`WsGateway` 对鉴权/帧处理/心跳收尾异常捕获并回 `err(INTERNAL)` 保持连接可用；`bin/server.dart` 增加 `runZonedGuarded` 进程级兜底与端口占用中文提示（实测退出码 1）；新增 `server/test/error_handling_test.dart` 3 项通过。
+- 2026-12-24：Step 56 完成（A7）：新增 `server/tool/smoke.dart`（health、demo 登录、会话列表 seed 校验、双端 WS 鉴权、ping/pong、单聊 ack/new）；服务端运行中使用 `dart tool/smoke.dart`（避开 `dart run` 原生资产 `sqlite3.dll` 占用）实测 `SMOKE OK`、退出码 0，已写入 `server/README.md`。
+- 2026-12-24：Step 57 完成（A7）：`dart format --set-exit-if-changed` 通过、`dart analyze` 0 issue、`dart test` 91 项通过；seed 复验两次（首次新增 50 条、二次新增 0 条，3 账号 + 1 群 + 50 条）；最终烟测 `SMOKE OK`；同步 `docs/steps_server.md` A7 与 `docs/agent-context.md`；追加 `memory/2026-12-24.md` 并同步 `memory/index.md`（未优化既有记忆）；未执行任何 adb 或防火墙命令。
+- 2026-12-24：A 部分 A0~A7 + A3b 全部完成；可选 Step 58（`typing` 服务端支持）本次未做，留待后续确认。

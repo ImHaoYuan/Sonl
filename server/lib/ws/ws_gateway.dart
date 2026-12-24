@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:shelf/shelf.dart';
 import 'package:shelf_web_socket/shelf_web_socket.dart';
@@ -161,6 +162,10 @@ class WsGateway {
           } on ApiException catch (error) {
             failAuth(error.message, refId: frame.id);
             return;
+          } catch (error, stackTrace) {
+            stderr.writeln('[ERROR] WS auth 处理失败: $error\n$stackTrace');
+            failAuth('服务端内部错误，请稍后重试', refId: frame.id);
+            return;
           }
 
           authTimer?.cancel();
@@ -183,38 +188,59 @@ class WsGateway {
             finalize(previous);
           }
 
-          db.execute(
-            'UPDATE users SET last_seen_at = ? WHERE id = ?',
-            [now, user.id],
-          );
+          try {
+            db.execute(
+              'UPDATE users SET last_seen_at = ? WHERE id = ?',
+              [now, user.id],
+            );
+          } catch (error, stackTrace) {
+            stderr.writeln('[ERROR] WS 更新在线时间失败: $error\n$stackTrace');
+          }
           sendRaw('auth.ok', d: {'userId': user.id, 'serverTime': now});
-          _broadcastPresence(user.id, online: true, lastSeenAt: now);
+          try {
+            _broadcastPresence(user.id, online: true, lastSeenAt: now);
+          } catch (error, stackTrace) {
+            stderr.writeln('[ERROR] WS 广播上线失败: $error\n$stackTrace');
+          }
           return;
         }
 
         // ---------- 已认证阶段 ----------
-        switch (frame.t) {
-          case 'auth':
-            sendError('VALIDATION_ERROR', '已认证，无需重复发送 auth', refId: frame.id);
-          case 'ping':
-            sendRaw('pong', d: {'ts': frame.d['ts']}, id: frame.id);
-          case 'msg.send':
-            if (messageHandler == null) {
+        // 任一帧处理器抛出未预期异常时，只回 err(INTERNAL)，不让异常逃逸出
+        // stream 回调导致连接或进程不稳定。
+        try {
+          switch (frame.t) {
+            case 'auth':
+              sendError('VALIDATION_ERROR', '已认证，无需重复发送 auth', refId: frame.id);
+            case 'ping':
+              sendRaw('pong', d: {'ts': frame.d['ts']}, id: frame.id);
+            case 'msg.send':
+              if (messageHandler == null) {
+                sendError('VALIDATION_ERROR', '暂不支持的帧类型：${frame.t}',
+                    refId: frame.id);
+              } else {
+                messageHandler!.handleSend(connection!, frame);
+              }
+            case 'msg.read':
+              if (readHandler == null) {
+                sendError('VALIDATION_ERROR', '暂不支持的帧类型：${frame.t}',
+                    refId: frame.id);
+              } else {
+                readHandler!.handleRead(connection!, frame);
+              }
+            default:
               sendError('VALIDATION_ERROR', '暂不支持的帧类型：${frame.t}',
                   refId: frame.id);
-            } else {
-              messageHandler!.handleSend(connection!, frame);
-            }
-          case 'msg.read':
-            if (readHandler == null) {
-              sendError('VALIDATION_ERROR', '暂不支持的帧类型：${frame.t}',
-                  refId: frame.id);
-            } else {
-              readHandler!.handleRead(connection!, frame);
-            }
-          default:
-            sendError('VALIDATION_ERROR', '暂不支持的帧类型：${frame.t}',
-                refId: frame.id);
+          }
+        } catch (error, stackTrace) {
+          stderr.writeln(
+            '[ERROR] WS ${frame.t} 处理失败: $error\n$stackTrace',
+          );
+          sendError(
+            'INTERNAL',
+            '服务端内部错误，请稍后重试',
+            refId: frame.id,
+          );
         }
       },
       onDone: () {
@@ -251,13 +277,16 @@ class WsGateway {
   void _finalizeConnection(WsConnection connection) {
     connection.closed = true;
     final removed = registry.unregister(connection);
-    if (removed) {
+    if (!removed) return;
+    try {
       final ts = nowMs();
       db.execute(
         'UPDATE users SET last_seen_at = ? WHERE id = ?',
         [ts, connection.userId],
       );
       _broadcastPresence(connection.userId, online: false, lastSeenAt: ts);
+    } catch (error, stackTrace) {
+      stderr.writeln('[ERROR] WS 断开收尾失败: $error\n$stackTrace');
     }
   }
 

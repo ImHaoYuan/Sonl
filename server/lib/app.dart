@@ -6,6 +6,7 @@ import 'config.dart';
 import 'http/api_response.dart';
 import 'middleware/auth_middleware.dart';
 import 'middleware/error_middleware.dart';
+import 'middleware/logging_middleware.dart';
 import 'rest/auth_routes.dart';
 import 'rest/conversation_routes.dart';
 import 'rest/friend_routes.dart';
@@ -148,6 +149,7 @@ class SonlApp {
       ..all('/<ignored|.*>', _notFound);
 
     handler = const Pipeline()
+        .addMiddleware(requestLoggingMiddleware())
         .addMiddleware(errorMiddleware())
         .addHandler(router.call);
     return handler;
