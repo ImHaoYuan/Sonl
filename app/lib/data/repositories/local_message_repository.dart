@@ -26,6 +26,8 @@ class LocalMessageRepository {
   Future<void> insertSending(LocalMessage msg) =>
       _messageDao.insertSending(msg);
 
+  Future<void> insertQueued(LocalMessage msg) => _messageDao.insertQueued(msg);
+
   Future<void> markAcked(
     String clientMsgId, {
     required String id,

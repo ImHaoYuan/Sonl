@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
-import '../theme/colors.dart';
 import '../theme/decorations.dart';
 
 /// 云朵装饰头图：浅粉渐变 + 云朵图标，可在多页复用。
@@ -21,12 +20,13 @@ class CloudHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tokens = context.tokens;
+    final colors = theme.colorScheme;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.xl),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [AppColors.primarySoft, tokens.cloud],
+          colors: [colors.primaryContainer, tokens.cloud],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -34,7 +34,11 @@ class CloudHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.cloud_rounded, size: 44, color: AppColors.primary),
+          Icon(
+            Icons.cloud_rounded,
+            size: 44,
+            color: colors.onPrimaryContainer,
+          ),
           const SizedBox(width: AppSpacing.lg),
           Expanded(
             child: Column(

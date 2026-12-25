@@ -9,13 +9,14 @@ import '../../data/repositories/conversation_repository.dart';
 import 'chat_activity.dart';
 
 /// 应用级状态供聊天页和 B 的好友列表共同监听。
+///
+/// `typing` 帧服务端已上线（docs/protocol.md §4.1），客户端默认启用发送。
 final chatActivityProvider = Provider<ChatActivity>((ref) {
   final client = ref.watch(wsClientProvider);
   final activity = ChatActivity(
     transport: _WsActivityTransport(
       client,
       ref.watch(conversationRepositoryProvider),
-      typingSupported: const bool.fromEnvironment('SONL_TYPING_SUPPORTED'),
     ),
   );
   final sub = client.frames.listen((frame) {
@@ -29,20 +30,14 @@ final chatActivityProvider = Provider<ChatActivity>((ref) {
 });
 
 class _WsActivityTransport implements ChatActivityTransport {
-  _WsActivityTransport(
-    this.client,
-    this.repository, {
-    this.typingSupported = false,
-  });
+  _WsActivityTransport(this.client, this.repository);
 
   final WsClient client;
   final ConversationRepository repository;
-  final bool typingSupported;
 
   @override
   Future<void> sendTyping(String convId, bool typing) async {
-    // 当前服务端尚未处理 typing；上线该帧后再开启发送。
-    if (!typingSupported) return;
+    if (convId.trim().isEmpty) return;
     client.sendFrame(
       WsFrame(
         type: 'typing',

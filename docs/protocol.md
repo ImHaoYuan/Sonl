@@ -2,8 +2,8 @@
 
 | 项目 | 内容 |
 |---|---|
-| 文档版本 | **v1.0（冻结）** |
-| 冻结日期 | 2026-12-21（D1） |
+| 文档版本 | **v1.1** |
+| 冻结日期 | 2026-12-21（D1）；v1.1 增量 2026-12-25 |
 | 适用范围 | A（服务端）/ B（框架与账号）/ C（聊天核心）/ D（记录搜索）共用 |
 | 来源 | 由 `docs/development.md` 第 5 节草案 v0.1 拆出并明确化 |
 | 维护人 | A；任何字段变更须在群内说明、升版本号并通知全员 |
@@ -27,7 +27,7 @@
 ### 1.1 基址与鉴权
 
 - REST 基址：`http://<host>:8080`，前缀 `/api`；WebSocket 端点：`ws://<host>:8080/ws`。
-- 除 `/api/health`、`/api/auth/register`、`/api/auth/login` 外，所有 REST 接口必须携带：
+- 除 `/api/health`、`/api/auth/register`、`/api/auth/login`、`/files/<fileName>` 外，所有 REST 接口必须携带：
   `Authorization: Bearer <token>`。
 - WebSocket 连接建立后，**首帧必须**发送 `auth` 帧，5 秒内未完成认证服务端发送 `err` 并断开。
 - 请求与响应均为 `application/json; charset=utf-8`。
@@ -86,6 +86,8 @@ WS 专用错误码（通过 `err` 帧下发）：
 | `message`（申请验证语） | 可空；≤100 字符 |
 | 群名 `name` | 1–30 字符，去首尾空格后非空 |
 | 文本消息 `content` | 1–2000 字符，去首尾空白后非空 |
+| 图片消息 `type=image` 的 `content` | 非空，≤500 字符；为上传接口返回的 `url`（`/files/...`）或 http(s) 图片 URL |
+| 上传文件 | 仅 `jpg`/`jpeg`/`png`/`webp`/`gif`；Content-Type 与扩展名、文件头魔数一致；文件非空且 ≤5MB |
 | `limit` | 1–100，默认 30 |
 
 ### 1.6 认证与口令
@@ -152,7 +154,8 @@ WS 专用错误码（通过 `err` 帧下发）：
 }
 ```
 
-- `type`：`text` | `image` | `system`；客户端只能发送 `text`（P1 开放 `image`），`system` 仅服务端生成。
+- `type`：`text` | `image` | `system`；客户端可发送 `text` 与 `image`，`system` 仅服务端生成。
+- 图片消息：`type=image` 时 `content` 为图片地址（上传接口返回的 `url`，如 `/files/file_0123456789abcdef.png`，或 http(s) URL），长度 ≤500；客户端展示时相对路径按 REST 基址 origin 补全，并按地址中的文件名缓存到应用缓存目录。
 - `clientMsgId`：普通消息必填；`system` 消息可为 `null`。
 - `seq`：同一会话内从 1 开始单调递增，**全局展示与排序只认 `seq`**，不按时间排序。
 - 可选字段 `readSeq` 不强制返回，客户端不要依赖。
@@ -192,6 +195,24 @@ WS 专用错误码（通过 `err` 帧下发）：
 { "t": "msg.send", "id": "c-001", "ts": 1766300001234, "d": { "clientMsgId": "uuid", "convId": "conv_xxx", "type": "text", "content": "你好" } }
 ```
 
+### 2.6 UploadedFile
+
+```json
+{
+  "fileId": "file_0123456789abcdef",
+  "url": "/files/file_0123456789abcdef.png",
+  "name": "photo.png",
+  "size": 102400,
+  "mime": "image/png",
+  "createdAt": 1766300001234
+}
+```
+
+- `fileId`：`file_` + 16 位小写十六进制随机串。
+- `url`：相对路径 `/files/<fileId>.<ext>`，客户端以 REST 基址 origin 拼接后访问。
+- `name`：上传时的原始文件名（去路径，最长 120 字符）；`size` 为字节数（≤ 5MB）；`mime` 为规范化后的类型；`ext` 统一 `jpg`/`png`/`webp`/`gif`。
+- 对应数据库表 `files`（见 §6）；本模型不返回 `uploaderId`。
+
 ---
 
 ## 3. REST 接口
@@ -221,6 +242,9 @@ WS 专用错误码（通过 `err` 帧下发）：
 | DELETE | `/api/conversations/:id/members/:userId` | 是 | — | `{ok: true}` | `FORBIDDEN`、`NOT_FOUND` | 已上线 |
 | POST | `/api/conversations/:id/read` | 是 | `{seq}` | `{ok: true}` | `FORBIDDEN`、`NOT_FOUND`、`VALIDATION_ERROR` | 已上线 |
 | GET | `/api/groups` | 是 | — | `Conversation[]`（仅 `type=group`） | `AUTH_INVALID` | 已上线 |
+| POST | `/api/files` | 是 | `multipart/form-data`，字段 `file` | `UploadedFile` | `VALIDATION_ERROR`、`AUTH_INVALID` | 已上线 |
+| GET | `/api/files/:fileId` | 是 | — | `UploadedFile` | `NOT_FOUND`、`AUTH_INVALID` | 已上线 |
+| GET | `/files/:fileName` | 否 | — | 图片二进制（`Content-Type` 为图片 MIME） | `NOT_FOUND` | 已上线 |
 
 ### 3.2 健康检查
 
@@ -269,6 +293,15 @@ WS 专用错误码（通过 `err` 帧下发）：
 - `DELETE /api/conversations/:id/members/:userId`：仅群聊；`userId == 调用者` 表示退群，否则仅群主可移除他人（否则 403）；被移除者不再收到该群推送；群主退群且仍有成员时，群主转移给最早加入的其他成员；返回 `{ok: true}`。
 - `POST /api/conversations/:id/read`：仅成员；`seq` 为非负整数，服务端取 `min(seq, lastSeq)` 并与旧值取最大写入（单调不回退）；同时向其他在线成员广播 `msg.read` 帧。成功 `{ok: true}`。
 
+### 3.6 文件（v1.1 新增，Step 5）
+
+- `POST /api/files`：需登录；`multipart/form-data` 单文件字段 `file`（总请求体上限 5MB + 64KB 开销）；流式读取超限返回 400 `VALIDATION_ERROR`。
+  - 校验：文件名非空；扩展名仅 `jpg`/`jpeg`/`png`/`webp`/`gif`（`jpeg` 规范化为 `jpg`）；Content-Type（若有）必须为对应图片类型；文件非空、≤5MB；文件头魔数必须与格式一致（jpg `FF D8 FF`、png `89 50 4E 47 0D 0A 1A 0A`、gif `GIF87a`/`GIF89a`、webp `RIFF....WEBP`）。不合法返回 400 `VALIDATION_ERROR`。
+  - 落盘：写入 `SONL_UPLOADS_DIR`（默认 `data/uploads/`，不入库）下的 `<fileId>.<ext>`，先写 `.tmp` 再原子重命名；随后写入 `files` 表。返回 `UploadedFile`。
+- `GET /api/files/:fileId`：需登录；按 `fileId` 返回 `UploadedFile`，不存在 404 `NOT_FOUND`。
+- `GET /files/:fileName`：**无需登录**；`fileName` 必须匹配 `^file_[a-f0-9]{16}\.(jpg|png|webp|gif)$`，且在 `files` 表有记录并落盘存在，否则 404 `NOT_FOUND`（防路径穿越与枚举）；成功返回图片二进制，带 `Content-Type`（记录中的 MIME）、`Content-Length`、`Cache-Control: public, max-age=86400`。
+- 消息：`type=image` 的 `content` 传入上传接口返回的 `url`（或 http(s) 图片 URL）；不要求 `content` 以 `/files/` 开头。
+
 ---
 
 ## 4. WebSocket 帧
@@ -287,8 +320,8 @@ WS 专用错误码（通过 `err` 帧下发）：
 | S→C | `msg.new` | `{message: Message}` | 推给会话内其他在线成员 | 已上线 |
 | C→S | `msg.read` | `{convId, seq}` | 已读进度上报 | 已上线 |
 | S→C | `msg.read` | `{convId, userId, seq}` | 广播给其他在线成员 | 已上线 |
-| C→S | `typing` | `{convId, typing}` | 输入中状态 | 未开始 |
-| S→C | `typing` | `{convId, userId, typing}` | 广播给其他在线成员 | 未开始 |
+| C→S | `typing` | `{convId, typing}` | 输入中状态 | 已上线 |
+| S→C | `typing` | `{convId, userId, typing}` | 广播给其他在线成员 | 已上线 |
 | S→C | `presence` | `{userId, online, lastSeenAt}` | 上下线广播给好友 | 已上线 |
 | S→C | `friend.request` | `{request: FriendRequest, conversation?: Conversation}` | 新申请推给被申请人；同意/拒绝推给申请人 | 已上线 |
 | S→C | `conversation.new` | `{conversation: Conversation}` | 被拉入新会话/群，或单聊首次创建 | 已上线 |
@@ -317,7 +350,7 @@ WS 专用错误码（通过 `err` 帧下发）：
 ### 4.4 `msg.read` 与 `typing`
 
 - `msg.read`（C→S）：校验成员身份；同 REST `/read` 逻辑更新 `last_read_seq`（单调不回退）；向会话内其他在线成员广播 `{convId, userId, seq}`。
-- `typing`（C→S）：校验成员身份；广播给会话内其他在线成员 `{convId, userId, typing}`；服务端在最后一次 `typing=true` 后 3 秒自动补发一次 `typing=false`（期间收到新的 `typing=true` 则重新计时）。
+- `typing`（C→S）：校验成员身份（会话不存在 `NOT_FOUND`、非成员 `FORBIDDEN`、`convId` 为空或 `typing` 非布尔 `VALIDATION_ERROR`，`refId` 回传请求 `id`；错误不关闭连接）；向会话内其他在线成员广播 `{convId, userId, typing}`（发送者本人不接收）；服务端在最后一次 `typing=true` 后 3 秒自动补发一次 `typing=false`（期间收到新的 `typing=true` 则取消旧计时并重新计时；收到 `typing=false` 立即广播并取消计时）；连接断开或被新登录替换时清理该连接尚未触发的计时器，不再补发。
 
 ### 4.5 `friend.request` 推送规则
 
@@ -411,13 +444,24 @@ CREATE INDEX IF NOT EXISTS idx_messages_conv_created ON messages(conv_id, create
 CREATE INDEX IF NOT EXISTS idx_members_user ON conversation_members(user_id);
 CREATE INDEX IF NOT EXISTS idx_friend_requests_to_status ON friend_requests(to_id, status);
 CREATE INDEX IF NOT EXISTS idx_friend_requests_from_status ON friend_requests(from_id, status);
+
+CREATE TABLE IF NOT EXISTS files (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  ext TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  uploader_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
 ```
 
 **服务端实现约束**
 
 - 单连接访问 SQLite；写操作使用事务；`WAL` 模式开启。
 - `messages.seq` 的分配与插入必须在同一事务内完成（`BEGIN IMMEDIATE`），保证同会话单调递增不重复。
-- 客户端本地表 `messages_local` / `conversations_local` 复用服务端 `messages` / `conversations` 结构，额外增加 `status`（sending/sent/failed）与 `sync_state` 两列；`client_msg_id` 作为唯一键去重（见 `docs/development.md` §4.2 与本文件 §6 表结构）。
+- 客户端本地表 `messages_local` / `conversations_local` 复用服务端 `messages` / `conversations` 结构，额外增加 `status`（sending/sent/failed/queued）与 `sync_state` 两列；`client_msg_id` 作为唯一键去重（见 `docs/development.md` §4.2 与本文件 §6 表结构）。
+- `files` 表仅存元数据；图片文件落盘在 `SONL_UPLOADS_DIR`（默认 `server/data/uploads/`），该目录已加入 `.gitignore`。
 
 ---
 
@@ -439,3 +483,5 @@ CREATE INDEX IF NOT EXISTS idx_friend_requests_from_status ON friend_requests(fr
 | v1.0 | 2026-12-21 | 引用修正（无协议变更） | 客户端本地表约定并入本文 §6，旧引用 `docs/development.md §5.5` 移除 |
 | v1.0 | 2026-12-22 | 状态更新（无协议变更） | A3b/A4/A5 上线：好友 REST（搜索/申请/同意/拒绝/列表/删除）、`POST /api/conversations`、`GET /api/groups`、群成员增删、`POST /api/conversations/:id/read`、WS `msg.read`、`friend.request`、`conversation.new` 就绪状态改为“已上线”；`typing` 仍未实现 |
 | v1.0 | 2026-12-22 | 措辞澄清（无协议变更） | §7 明确 seed 历史消息总计 50 条（群 20 条 + 3 个单聊各 10 条），支持扩容且幂等 |
+| v1.1 | 2026-12-25 | 新增图片文件上传 | 新增 §2.3 `type=image` 内容约定、§2.6 `UploadedFile`、§1.5 文件校验规则、§3.1 接口表与 §3.6：`POST /api/files`、`GET /api/files/:fileId`、`GET /files/:fileName`；§6 新增 `files` 表并标注客户端 `queued` 本地状态；`msg.send` 开放 `type=image` |
+| v1.1 | 2026-12-25 | 状态更新与错误语义明确（无字段变更） | Step 6 上线：WS `typing`（C→S / S→C）就绪状态改为“已上线”；§4.4 明确错误码、断线/替换连接时清理自动补发计时器 |

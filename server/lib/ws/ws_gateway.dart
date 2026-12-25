@@ -13,6 +13,7 @@ import 'connection_registry.dart';
 import 'frames.dart';
 import 'handlers/message_handler.dart';
 import 'handlers/read_handler.dart';
+import 'handlers/typing_handler.dart';
 
 /// WS 网关的时间参数，测试中可缩短以加速超时用例。
 class WsGatewayOptions {
@@ -20,6 +21,7 @@ class WsGatewayOptions {
     this.authTimeout = const Duration(seconds: 5),
     this.heartbeatInterval = const Duration(seconds: 10),
     this.idleTimeout = const Duration(seconds: 60),
+    this.typingTimeout = const Duration(seconds: 3),
   });
 
   /// 连接后未收到 `auth` 的容忍时长。
@@ -30,6 +32,9 @@ class WsGatewayOptions {
 
   /// 最后一次收到任意帧后的空闲超时。
   final Duration idleTimeout;
+
+  /// 最后一次 `typing=true` 后自动补发 `typing=false` 的延迟。
+  final Duration typingTimeout;
 }
 
 /// WebSocket 网关：`/ws` 握手、首帧 `auth`、心跳与单连接替换（docs/protocol.md §4.2）。
@@ -41,6 +46,7 @@ class WsGateway {
     this.options = const WsGatewayOptions(),
     this.messageHandler,
     this.readHandler,
+    this.typingHandler,
   });
 
   final Database db;
@@ -49,6 +55,7 @@ class WsGateway {
   final WsGatewayOptions options;
   final MessageHandler? messageHandler;
   final ReadHandler? readHandler;
+  final TypingHandler? typingHandler;
 
   Timer? _sweepTimer;
   bool _disposed = false;
@@ -228,6 +235,13 @@ class WsGateway {
               } else {
                 readHandler!.handleRead(connection!, frame);
               }
+            case 'typing':
+              if (typingHandler == null) {
+                sendError('VALIDATION_ERROR', '暂不支持的帧类型：${frame.t}',
+                    refId: frame.id);
+              } else {
+                typingHandler!.handleTyping(connection!, frame);
+              }
             default:
               sendError('VALIDATION_ERROR', '暂不支持的帧类型：${frame.t}',
                   refId: frame.id);
@@ -274,8 +288,10 @@ class WsGateway {
   }
 
   /// 断开收尾：仅当连接仍是该用户当前连接时移除并广播离线，重复调用安全。
+  /// 无论是否仍是当前连接，都清理该连接遗留的 typing 计时器。
   void _finalizeConnection(WsConnection connection) {
     connection.closed = true;
+    typingHandler?.handleDisconnect(connection);
     final removed = registry.unregister(connection);
     if (!removed) return;
     try {

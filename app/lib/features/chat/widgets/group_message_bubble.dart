@@ -1,20 +1,31 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/files/image_cache_service.dart';
 import '../chat_message.dart';
 import 'group_member_tile.dart';
 import 'message_bubble.dart';
 
 /// 群成员的消息显示头像和昵称，消息内容复用单聊气泡。
 class GroupMessageBubble extends StatelessWidget {
-  const GroupMessageBubble({super.key, required this.message, this.onRetry});
+  const GroupMessageBubble({
+    super.key,
+    required this.message,
+    this.onRetry,
+    this.imageCache,
+  });
 
   final ChatMessage message;
   final VoidCallback? onRetry;
+  final ImageCacheService? imageCache;
 
   @override
   Widget build(BuildContext context) {
     if (message.isMine) {
-      return MessageBubble(message: message, onRetry: onRetry);
+      return MessageBubble(
+        message: message,
+        onRetry: onRetry,
+        imageCache: imageCache,
+      );
     }
     final name = message.senderNickname ?? '群成员';
     return Row(
@@ -39,7 +50,11 @@ class GroupMessageBubble extends StatelessWidget {
                   style: Theme.of(context).textTheme.labelSmall,
                 ),
               ),
-              MessageBubble(message: message, onRetry: onRetry),
+              MessageBubble(
+                message: message,
+                onRetry: onRetry,
+                imageCache: imageCache,
+              ),
             ],
           ),
         ),

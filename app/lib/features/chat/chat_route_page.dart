@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,6 +19,7 @@ import 'chat_activity_provider.dart';
 import 'chat_controller.dart';
 import 'chat_history_page.dart';
 import 'chat_history_sync.dart';
+import 'chat_image_picker.dart';
 import 'chat_message.dart';
 import 'chat_page.dart';
 import 'chat_transport.dart';
@@ -174,10 +176,12 @@ class _ChatRoutePageState extends ConsumerState<_ChatRouteContent> {
     final status = switch (message.status) {
       'failed' => MessageStatus.failed,
       'sending' => MessageStatus.sending,
+      'queued' => MessageStatus.queued,
       _ => MessageStatus.sent,
     };
     return ChatMessage(
       id: message.clientMsgId,
+      type: message.type,
       content: message.content,
       createdAt: DateTime.fromMillisecondsSinceEpoch(message.createdAt),
       isMine: message.senderId == _currentUserId,
@@ -425,6 +429,7 @@ class _ChatRoutePageState extends ConsumerState<_ChatRouteContent> {
       id: message.serverId,
       convId: widget.convId,
       senderId: _currentUserId,
+      type: message.type,
       content: message.content,
       createdAt: message.createdAt.millisecondsSinceEpoch,
       status: 'sending',
@@ -439,6 +444,33 @@ class _ChatRoutePageState extends ConsumerState<_ChatRouteContent> {
     }());
   }
 
+  void _onQueued(ChatMessage message) {
+    final clientMsgId = message.clientMsgId ?? message.id;
+    final local = LocalMessage(
+      clientMsgId: clientMsgId,
+      id: message.serverId,
+      convId: widget.convId,
+      senderId: _currentUserId,
+      type: message.type,
+      content: message.content,
+      createdAt: message.createdAt.millisecondsSinceEpoch,
+      status: 'queued',
+      syncState: 1,
+    );
+    unawaited(() async {
+      try {
+        await _local.insertQueued(local);
+      } catch (_) {
+        // 离线排队落库失败不影响内存队列。
+      }
+    }());
+  }
+
+  Future<String> _uploadImage(File file) async {
+    final uploaded = await ref.read(fileRepositoryProvider).uploadImage(file);
+    return uploaded.url;
+  }
+
   void _onAcked(ChatMessage message, ChatAck ack) {
     unawaited(() async {
       try {
@@ -451,7 +483,7 @@ class _ChatRoutePageState extends ConsumerState<_ChatRouteContent> {
         );
         await _local.recordOutgoing(
           convId: widget.convId,
-          preview: message.content,
+          preview: message.preview,
           createdAt: createdAt,
           seq: ack.seq,
         );
@@ -481,6 +513,7 @@ class _ChatRoutePageState extends ConsumerState<_ChatRouteContent> {
       convId: widget.convId,
       senderId: message.senderId ?? (message.isMine ? _currentUserId : ''),
       seq: seq,
+      type: message.type,
       content: message.content,
       createdAt: message.createdAt.millisecondsSinceEpoch,
       status: 'sent',
@@ -493,14 +526,14 @@ class _ChatRoutePageState extends ConsumerState<_ChatRouteContent> {
         if (viewing || message.isMine) {
           await _local.recordOutgoing(
             convId: widget.convId,
-            preview: message.content,
+            preview: message.preview,
             createdAt: message.createdAt.millisecondsSinceEpoch,
             seq: seq,
           );
         } else {
           await _local.recordIncoming(
             convId: widget.convId,
-            preview: message.content,
+            preview: message.preview,
             createdAt: message.createdAt.millisecondsSinceEpoch,
             seq: seq,
           );
@@ -552,9 +585,13 @@ class _ChatRoutePageState extends ConsumerState<_ChatRouteContent> {
       groupRepository: _groupRepository,
       onControllerReady: _bindController,
       onSending: _onSending,
+      onQueued: _onQueued,
       onAcked: _onAcked,
       onFailed: _onFailed,
       onReceived: _onReceived,
+      pickImage: pickChatImageFromGallery,
+      uploadImage: _uploadImage,
+      imageCache: ref.watch(imageCacheProvider),
       highlightMessageId: widget.initialMessageId,
       onSearch: () =>
           context.push('/search?convId=${Uri.encodeComponent(widget.convId)}'),

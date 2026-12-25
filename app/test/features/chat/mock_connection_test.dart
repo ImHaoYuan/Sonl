@@ -42,7 +42,7 @@ void main() {
     expect(notifications, 3);
   });
 
-  testWidgets('离线发送失败，恢复后重试保留 ID', (tester) async {
+  testWidgets('离线发送进入排队，恢复后自动发送并保留 ID', (tester) async {
     final transport = MockChatTransport(
       delay: const Duration(milliseconds: 100),
     );
@@ -51,9 +51,8 @@ void main() {
     controller.send('离线消息');
     final id = controller.messages.single.id;
     await tester.pump();
-    expect(controller.messages.single.status, MessageStatus.failed);
+    expect(controller.messages.single.status, MessageStatus.queued);
     transport.connection.restore();
-    controller.retry(id);
     await tester.pump(const Duration(milliseconds: 100));
     expect(controller.messages.single.id, id);
     expect(controller.messages.single.status, MessageStatus.sent);

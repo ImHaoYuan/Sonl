@@ -1,14 +1,19 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 
+import '../../core/files/image_cache_service.dart';
+import '../../core/files/image_validation.dart';
+import '../../core/widgets/empty_state.dart';
 import '../../core/ws/presence_handler.dart';
 import '../../core/ws/ws_client.dart';
 import '../../rive/sonl_rive_view.dart';
 import 'chat_activity.dart';
 import 'chat_controller.dart';
 import 'chat_history_page.dart';
+import 'chat_image_picker.dart';
 import 'chat_message.dart';
 import 'chat_stress_demo.dart';
 import 'chat_transport.dart';
@@ -44,9 +49,13 @@ class ChatPage extends StatefulWidget {
     this.wsClient,
     this.onControllerReady,
     this.onSending,
+    this.onQueued,
     this.onAcked,
     this.onFailed,
     this.onReceived,
+    this.pickImage,
+    this.uploadImage,
+    this.imageCache,
     this.highlightMessageId,
     this.onSearch,
     this.loadOlder,
@@ -76,9 +85,15 @@ class ChatPage extends StatefulWidget {
 
   /// 本地落库钩子，由真实路由页注入。
   final ChatMessageHook? onSending;
+  final ChatMessageHook? onQueued;
   final ChatAckHook? onAcked;
   final ChatMessageHook? onFailed;
   final ChatMessageHook? onReceived;
+
+  /// 图片消息：相册选择与上传回调（真实路由页注入）。
+  final ChatImagePicker? pickImage;
+  final Future<String> Function(File file)? uploadImage;
+  final ImageCacheService? imageCache;
 
   /// 从搜索跳转时高亮并滚动定位到的消息（匹配 id / clientMsgId / serverId）。
   final String? highlightMessageId;
@@ -123,6 +138,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   bool _typing = false;
   bool _readScheduled = false;
   bool _foreground = true;
+  bool _uploadingImage = false;
 
   @override
   void initState() {
@@ -148,6 +164,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
           widget.initialMessages ??
           (transport is MockChatTransport ? _examples() : null),
       onSending: widget.onSending,
+      onQueued: widget.onQueued,
       onAcked: (message, ack) {
         widget.onAcked?.call(message, ack);
         _showSendSuccess();
@@ -422,6 +439,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
   }
 
   void _send() {
+    final online = _controller.isOnline;
     _sendingFromInput = true;
     final accepted = _controller.send(_input.text);
     _sendingFromInput = false;
@@ -430,8 +448,45 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     _input.clear();
     setState(() {
       _canSend = false;
-      _simulationNotice = null;
+      _simulationNotice = online ? null : '当前离线，消息已排队';
     });
+  }
+
+  Future<void> _pickAndSendImage() async {
+    final pick = widget.pickImage;
+    final upload = widget.uploadImage;
+    if (pick == null || upload == null || _uploadingImage) return;
+    if (!_controller.isOnline) {
+      setState(() => _simulationNotice = '当前离线，暂不能发送图片');
+      return;
+    }
+    setState(() => _uploadingImage = true);
+    try {
+      final file = await pick();
+      if (!mounted || file == null) return;
+      final error = validateChatImageFile(file);
+      if (error != null) {
+        setState(() => _simulationNotice = error);
+        return;
+      }
+      setState(() => _simulationNotice = '正在上传图片…');
+      final url = await upload(file);
+      if (!mounted) return;
+      if (url.trim().isEmpty) {
+        setState(() => _simulationNotice = '图片上传失败，请重试');
+        return;
+      }
+      _sendingFromInput = true;
+      final accepted = _controller.send(url, type: 'image');
+      _sendingFromInput = false;
+      setState(() {
+        _simulationNotice = accepted ? null : '图片发送失败';
+      });
+    } catch (_) {
+      if (mounted) setState(() => _simulationNotice = '图片上传失败，请重试');
+    } finally {
+      if (mounted) setState(() => _uploadingImage = false);
+    }
   }
 
   bool _startsGroup(List<ChatMessage> messages, int index) {
@@ -609,6 +664,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
             key: ValueKey(message.id),
             message: message,
             onRetry: () => _controller.retry(message.id),
+            imageCache: widget.imageCache,
           )
         else
           MessageBubble(
@@ -616,6 +672,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
             message: message,
             onRetry: () => _controller.retry(message.id),
             showReceipt: true,
+            imageCache: widget.imageCache,
             isRead:
                 message.seq != null &&
                 message.seq! <=
@@ -741,7 +798,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
               key: _viewportKey,
               children: [
                 if (messages.isEmpty)
-                  const Center(child: Text('暂无消息，发一条试试吧'))
+                  const EmptyState(
+                    icon: Icons.chat_bubble_outline_rounded,
+                    title: '暂无消息，发一条试试吧',
+                  )
                 else
                   ListView.builder(
                     controller: _scroll,
@@ -824,6 +884,13 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
             canSend: _canSend,
             onChanged: _inputChanged,
             onSend: _send,
+            offline: !_controller.isOnline,
+            queuedCount: _controller.queuedCount,
+            onPickImage:
+                widget.pickImage != null && widget.uploadImage != null
+                ? _pickAndSendImage
+                : null,
+            uploadingImage: _uploadingImage,
           ),
         ],
       ),

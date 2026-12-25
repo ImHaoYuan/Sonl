@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import 'chat_message.dart';
 import 'chat_transport.dart';
 import 'mock_connection_controller.dart';
 
 /// 仅在本机内存中模拟发送、接收和确认。
-class MockChatTransport implements ChatTransport {
+class MockChatTransport implements ChatTransport, ChatConnectionAware {
   MockChatTransport({
     this.delay = const Duration(milliseconds: 700),
     MockConnectionController? connection,
@@ -15,6 +17,12 @@ class MockChatTransport implements ChatTransport {
 
   /// 由此传输实例持有并释放。
   final MockConnectionController connection;
+
+  @override
+  bool get isTransportOnline => !_disposed && connection.isConnected;
+
+  @override
+  Listenable get transportConnection => connection;
   final _events = StreamController<ChatEvent>.broadcast(sync: true);
   final _acks = <String, ChatAck>{};
   final _pending = <Timer, Completer<void>>{};

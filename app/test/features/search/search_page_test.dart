@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sonl/core/theme/app_theme.dart';
 import 'package:sonl/data/local/dao/search_dao.dart';
 import 'package:sonl/data/local/models/local_models.dart';
 import 'package:sonl/features/chat/chat_message.dart';
@@ -11,9 +12,13 @@ import 'package:sonl/features/search/search_page.dart';
 
 class _FakeSearchDao implements SearchDao {
   List<SearchHit> hits = const [];
+  Object? error;
+  int searchCalls = 0;
 
   @override
   Future<List<SearchHit>> search(String keyword, {int limitPerGroup = 50}) async {
+    searchCalls++;
+    if (error != null) throw error!;
     return hits;
   }
 
@@ -58,7 +63,10 @@ Widget _app(_FakeSearchDao dao, {String initialLocation = '/search'}) {
   );
   return ProviderScope(
     overrides: [searchDaoProvider.overrideWithValue(dao)],
-    child: MaterialApp.router(routerConfig: router),
+    child: MaterialApp.router(
+      theme: AppTheme.light(),
+      routerConfig: router,
+    ),
   );
 }
 
@@ -134,6 +142,33 @@ void main() {
     await tester.tap(find.byIcon(Icons.clear));
     await tester.pumpAndSettle();
     expect(find.text('输入关键字开始搜索'), findsOneWidget);
+  });
+
+  testWidgets('搜索失败展示错误态，点击重试后展示结果', (tester) async {
+    final dao = _FakeSearchDao()
+      ..error = StateError('数据库不可用')
+      ..hits = const [
+        SearchHit(
+          kind: SearchHitKind.message,
+          title: '小明',
+          snippet: '重试后的结果',
+          convId: 'conv_1',
+          messageId: 'm1',
+        ),
+      ];
+    await tester.pumpWidget(_app(dao, initialLocation: '/search?q=%E5%9B%BE'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('搜索失败'), findsOneWidget);
+    expect(find.text('重试'), findsOneWidget);
+    expect(dao.searchCalls, 1);
+
+    dao.error = null;
+    await tester.tap(find.text('重试'));
+    await tester.pumpAndSettle();
+
+    expect(dao.searchCalls, 2);
+    expect(find.text('重试后的结果', findRichText: true), findsOneWidget);
   });
 
   testWidgets('聊天页高亮定位消息并提供会话内搜索入口', (tester) async {

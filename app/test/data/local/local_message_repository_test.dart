@@ -208,4 +208,47 @@ void main() {
     expect(await repository.clearConversation('conv_1'), 1);
     expect(await repository.pageLocal('conv_1'), isEmpty);
   });
+
+  test('queued 图片消息落库，恢复发送后状态可更新为 sending', () async {
+    await repository.insertQueued(
+      const LocalMessage(
+        clientMsgId: 'q1',
+        convId: 'conv_1',
+        senderId: 'usr_me',
+        type: 'image',
+        content: '/files/file_x.png',
+        createdAt: 1000,
+      ),
+    );
+    var page = await repository.pageLocal('conv_1');
+    expect(page.single.status, 'queued');
+    expect(page.single.isQueued, isTrue);
+    expect(page.single.type, 'image');
+    expect(page.single.content, '/files/file_x.png');
+
+    await repository.insertSending(
+      const LocalMessage(
+        clientMsgId: 'q1',
+        convId: 'conv_1',
+        senderId: 'usr_me',
+        type: 'image',
+        content: '/files/file_x.png',
+        createdAt: 1000,
+      ),
+    );
+    page = await repository.pageLocal('conv_1');
+    expect(page.single.isSending, isTrue);
+    expect(page.single.type, 'image');
+
+    await database.close();
+    final reopened = AppDatabase(
+      databaseFactory: databaseFactoryFfi,
+      databasePath: dbPath,
+    );
+    final repo2 = LocalMessageRepository(database: reopened);
+    final restored = await repo2.pageLocal('conv_1');
+    expect(restored.single.status, 'sending');
+    expect(restored.single.type, 'image');
+    await reopened.close();
+  });
 }

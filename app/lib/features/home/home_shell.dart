@@ -8,11 +8,12 @@ import '../../core/theme/decorations.dart';
 import '../../core/widgets/unread_badge.dart';
 import '../../core/ws/ws_client.dart';
 import '../auth/auth_controller.dart';
+import '../auth/login_success_celebration.dart';
 import '../contacts/contacts_page.dart';
-import '../groups/groups_page.dart';
+import '../profile/profile_page.dart';
 import 'conversation_list_page.dart';
 
-/// 主框架：底部三 Tab（消息 / 联系人 / 群聊），统一顶栏与退出登录。
+/// 主框架：底部三 Tab（消息 / 联系人 / 我的），统一顶栏与退出登录。
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key, this.initialIndex = 0});
 
@@ -25,7 +26,7 @@ class HomeShell extends ConsumerStatefulWidget {
 class _HomeShellState extends ConsumerState<HomeShell> {
   late int _index = widget.initialIndex;
 
-  static const _titles = ['消息', '联系人', '群聊'];
+  static const _titles = ['消息', '联系人', '我的'];
 
   @override
   void didUpdateWidget(covariant HomeShell oldWidget) {
@@ -57,6 +58,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               onPressed: () => context.push('/search'),
               icon: const Icon(Icons.search_rounded),
             ),
+          if (_index == 0)
+            IconButton(
+              tooltip: '群聊',
+              onPressed: () => context.push('/groups'),
+              icon: const Icon(Icons.group_outlined),
+            ),
           IconButton(
             tooltip: '退出登录',
             onPressed: _logout,
@@ -66,13 +73,15 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       ),
       body: SafeArea(
         top: false,
-        child: IndexedStack(
-          index: _index,
-          children: const [
-            ConversationListPage(),
-            ContactsPage(),
-            GroupsPage(),
-          ],
+        child: LoginSuccessCelebration(
+          child: IndexedStack(
+            index: _index,
+            children: const [
+              ConversationListPage(),
+              ContactsPage(),
+              ProfilePage(),
+            ],
+          ),
         ),
       ),
       bottomNavigationBar: ListenableBuilder(
@@ -100,9 +109,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                 label: '联系人',
               ),
               const NavigationDestination(
-                icon: Icon(Icons.group_outlined),
-                selectedIcon: Icon(Icons.group_rounded),
-                label: '群聊',
+                icon: Icon(Icons.person_outline_rounded),
+                selectedIcon: Icon(Icons.person_rounded),
+                label: '我的',
               ),
             ],
           );

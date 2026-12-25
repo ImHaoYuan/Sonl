@@ -13,6 +13,23 @@ class Env {
   static String get wsBase =>
       '${apiBase.replaceFirst(RegExp('^http'), 'ws')}/ws';
 
+  /// 把协议里的相对资源路径（如 `/files/xxx.png`）解析为绝对地址；
+  /// 已是 http(s) 绝对地址时原样返回。
+  static String resolveUrl(String path) {
+    final value = path.trim();
+    if (value.startsWith('http://') || value.startsWith('https://')) {
+      return value;
+    }
+    final base = Uri.tryParse(apiBase);
+    if (base == null) return value;
+    final origin = Uri(
+      scheme: base.scheme,
+      host: base.host,
+      port: base.hasPort ? base.port : null,
+    );
+    return origin.resolve(value).toString();
+  }
+
   static const Duration connectTimeout = Duration(seconds: 10);
   static const Duration sendTimeout = Duration(seconds: 10);
   static const Duration receiveTimeout = Duration(seconds: 15);

@@ -1,53 +1,31 @@
-# A 部分：服务端与通信 — 执行清单
+# A 部分：服务端与通信 — 基线摘要与交接
 
-> 负责人：A（建议兼任队长）
-> 目标：交付一个能在电脑本机运行、局域网可访问、支撑全部实时功能的 WebSocket 服务端。
-> 技术栈：Dart + `shelf` / `shelf_router` / `shelf_web_socket` / `sqlite3` / `dart_jsonwebtoken`
-> 覆盖评分：及时通信 10 分；并为「私聊群聊 10 分」「安卓部署 10 分」提供底座。
+> 负责人：A（原分工）；2026-12-25 起由单人收尾并完成收尾工作。
+> 原清单与历史明细：`docs/archive/steps-2026-12-24.md`、`docs/archive/steps-2026-12-22.md`（默认不读）。
+> 当前状态与执行记录见 [`docs/steps.md`](steps.md)；接口字段以 [`docs/protocol.md`](protocol.md) v1.1 为准；真机手动测试见 [`out/README.md`](../out/README.md)。
 
-> **阅读指引**：仅负责 A 部分时读本文件 + `docs/protocol.md`；查当前任务看「步骤总览」对应 Step；接口字段以协议为准。已完成步骤（A0~A5 + A3b）只保留摘要，详细明细见 `docs/archive/steps-2026-12-22.md`（默认无需读取）。
-
-## 步骤总览
-
-| Step | 对应阶段 | 内容 | 状态 |
-|---|---|---|---|
-| A0 | M0 | 服务端骨架与健康检查 | ✅ 2026-12-21 |
-| A1 | M1 | 账号体系与 Token 鉴权 | ✅ 2026-12-21 |
-| A2 | M1 | WebSocket 网关与心跳 | ✅ 2026-12-21 |
-| A3 | M1 | 单聊消息路由与落库 | ✅ 2026-12-21 |
-| A4 | M2 | 群聊与成员管理 | ✅ 2026-12-22 |
-| A5 | M2 | 离线补拉与已读回执 | ✅ 2026-12-22 |
-| A3b | M2 | 好友关系 REST 与申请推送帧 | ✅ 2026-12-22 |
-| A6 | M3 | 局域网部署与联调 | ✅ 2026-12-24（本机局域网 IP 验证通过；手机实测待真机联调） |
-| A7 | M4 | 加固、日志与演示保障 | ✅ 2026-12-24 |
-
----
-
-## 已完成摘要（A0~A5 + A3b）
+## 已完成基线（2026-12-25）
 
 | Step | 内容 | 状态 |
 |---|---|---|
-| A0~A3 | 骨架与健康检查、账号与 Token 鉴权、WS 网关与心跳、单聊消息落库 | ✅ 2026-12-21 |
+| A0 | 服务端骨架与健康检查 | ✅ 2026-12-21 |
+| A1 | 账号体系与 Token 鉴权（JWT/PBKDF2） | ✅ 2026-12-21 |
+| A2 | WebSocket 网关与心跳（5s 鉴权、4001/4002/4003、presence） | ✅ 2026-12-21 |
+| A3 | 单聊消息路由与落库（`clientMsgId` 幂等、`afterSeq`） | ✅ 2026-12-21 |
+| A3b | 好友关系 REST 与 `friend.request` 推送帧 | ✅ 2026-12-22 |
 | A4 | 群聊与成员管理（建群/成员增删/群主转移/`conversation.new`） | ✅ 2026-12-22 |
 | A5 | 离线补拉与已读回执（`msg.read` 广播、`afterSeq`） | ✅ 2026-12-22 |
-| A3b | 好友关系 REST 与 `friend.request` 推送 | ✅ 2026-12-22 |
+| A6 | 局域网部署：启动打印局域网地址、`server/run.ps1`、`server/README.md` | ✅ 2026-12-24（手机实测待用户按 `out/README.md` 验证） |
+| A7 | 加固、日志与演示保障：请求日志、REST/WS 异常兜底、进程级保护、`server/tool/smoke.dart` | ✅ 2026-12-24 |
+| 收尾·Step 5 | 图片上传：`POST /api/files`、`GET /api/files/:fileId`、`GET /files/:fileName`、`files` 表、类型/Content-Type/魔数/≤5MB 校验、原子落盘 `data/uploads/`；协议升 v1.1 | ✅ 2026-12-25 |
+| 收尾·Step 6 | `typing` 帧：`TypingHandler` 成员校验/广播/3 秒自动补 `false`/重复 `true` 重置/断线替换清理；接入 `WsGateway`，协议状态改“已上线” | ✅ 2026-12-25 |
 
-> 目标、涉及文件与完成判据见 `docs/archive/steps-2026-12-22.md`「A 部分已完成步骤明细（A0~A5 + A3b）」；A0~A3 早期执行记录另见 `docs/archive/steps-2026-12-21.md`。2026-12-22 收尾修复后全量验证：`dart analyze` 0 issue、`dart test` 80 项通过。
+当前验证基线：`dart analyze` 0 issue、`dart test` **101 项通过**（15 个测试文件）、临时库 seed + 启动 + `dart tool/smoke.dart` 输出 `SMOKE OK`；seed 为 3 账号 + 3 单聊 + 1 三人群 + 50 条历史（幂等）。
 
----
+## 收尾交接结论
 
-## A6 局域网部署与联调
-
-- 目标：绑定 `0.0.0.0`，打印本机局域网 IP，提供 `run.ps1`；放行防火墙说明。
-- 涉及文件：`server/run.ps1`、`server/lib/config.dart`、`docs/protocol.md`。
-- 完成判据：手机浏览器访问 `http://<电脑IP>:8080/api/health` 成功；`run.ps1` 双击可启动；文档写明防火墙放行命令。
-- 依赖：A1 ~ A5。
-- 评分项：安卓部署 10、AC-28。
-
-## A7 加固、日志与演示保障
-
-- 目标：统一错误码、请求日志、异常兜底；seed 演示数据；准备只读演示账号。
-- 涉及文件：`server/lib/middleware/`、`server/lib/db/seed.dart`、`server/README.md`。
-- 完成判据：异常不导致进程退出；日志含请求路径与耗时；`dart run tool/seed.dart` 可生成 3 用户 + 1 群 + 50 条消息。
-- 依赖：A6。
-- 评分项：演示稳定性、答辩可讲性。
+| 项 | 状态 | 说明 |
+|---|---|---|
+| `typing` 服务端支持（原可选 Step 58） | ✅ 2026-12-25（Step 6） | 协议 §4.1/§4.4 已更新为“已上线”，测试覆盖错误码/广播/自动补 false/断线清理 |
+| 图片上传与静态访问（v1.1） | ✅ 2026-12-25（Step 5） | 路由、服务、表结构、测试与协议变更记录齐备 |
+| 手机访问服务端 health / 真机网络联调 | ⏳ 待用户手动验证 | 启动信息与防火墙说明就绪；按 [`out/README.md`](../out/README.md) 操作，不需 Agent 执行 adb |

@@ -11,7 +11,8 @@ class WsConnectionBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (state.isConnected) return const SizedBox.shrink();
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final text = switch (state.status) {
       WsConnectionStatus.connecting => '正在连接服务器…',
       WsConnectionStatus.reconnecting =>
@@ -24,7 +25,12 @@ class WsConnectionBanner extends StatelessWidget {
       width: double.infinity,
       color: colors.errorContainer,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Text(text, style: TextStyle(color: colors.onErrorContainer)),
+      child: Text(
+        text,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: colors.onErrorContainer,
+        ),
+      ),
     );
   }
 }

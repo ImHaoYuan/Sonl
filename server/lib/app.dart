@@ -9,17 +9,20 @@ import 'middleware/error_middleware.dart';
 import 'middleware/logging_middleware.dart';
 import 'rest/auth_routes.dart';
 import 'rest/conversation_routes.dart';
+import 'rest/file_routes.dart';
 import 'rest/friend_routes.dart';
 import 'rest/group_routes.dart';
 import 'rest/user_routes.dart';
 import 'services/auth_service.dart';
 import 'services/conversation_service.dart';
+import 'services/file_service.dart';
 import 'services/friend_service.dart';
 import 'services/group_service.dart';
 import 'services/message_service.dart';
 import 'ws/connection_registry.dart';
 import 'ws/handlers/message_handler.dart';
 import 'ws/handlers/read_handler.dart';
+import 'ws/handlers/typing_handler.dart';
 import 'ws/ws_gateway.dart';
 
 /// 服务端装配根：创建服务、注册 REST / WS 路由与全局中间件。
@@ -40,8 +43,10 @@ class SonlApp {
   late final ConversationService conversationService;
   late final FriendService friendService;
   late final GroupService groupService;
+  late final FileService fileService;
   late final MessageService messageService;
   late final MessageHandler messageHandler;
+  late final TypingHandler typingHandler;
   late final WsGateway wsGateway;
   late final Handler handler;
 
@@ -68,6 +73,7 @@ class SonlApp {
       db: db,
       conversationService: conversationService,
     );
+    fileService = FileService(db: db, uploadsDir: config.uploadsDir);
     messageHandler = MessageHandler(
       messageService: messageService,
       registry: registry,
@@ -76,6 +82,11 @@ class SonlApp {
       conversationService: conversationService,
       registry: registry,
     );
+    typingHandler = TypingHandler(
+      conversationService: conversationService,
+      registry: registry,
+      autoStopDelay: wsOptions.typingTimeout,
+    );
     wsGateway = WsGateway(
       db: db,
       authService: authService,
@@ -83,6 +94,7 @@ class SonlApp {
       options: wsOptions,
       messageHandler: messageHandler,
       readHandler: readHandler,
+      typingHandler: typingHandler,
     );
     final authRoutes = AuthRoutes(authService);
     final userRoutes = UserRoutes(authService);
@@ -93,6 +105,7 @@ class SonlApp {
       messageService: messageService,
       registry: registry,
     );
+    final fileRoutes = FileRoutes(fileService);
     final protected = Pipeline().addMiddleware(requireAuth(authService));
 
     final router = Router()
@@ -145,6 +158,12 @@ class SonlApp {
         '/api/conversations/<convId>/read',
         protected.addHandler(conversationRoutes.markRead),
       )
+      ..post('/api/files', protected.addHandler(fileRoutes.upload))
+      ..get(
+        '/api/files/<fileId>',
+        protected.addHandler(fileRoutes.metadata),
+      )
+      ..get('/files/<fileName>', fileRoutes.serveStatic)
       ..get('/ws', wsGateway.handler)
       ..all('/<ignored|.*>', _notFound);
 
@@ -156,7 +175,10 @@ class SonlApp {
   }
 
   /// 停止 WS 网关的后台定时器并关闭在线连接（测试/进程退出时调用）。
-  Future<void> dispose() => wsGateway.dispose();
+  Future<void> dispose() async {
+    typingHandler.dispose();
+    await wsGateway.dispose();
+  }
 
   Response _health(Request request) {
     return jsonOk({

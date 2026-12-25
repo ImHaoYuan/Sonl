@@ -13,6 +13,8 @@
 | 历史合并去重、失败重试、滚动位置 | 分页组件测试 | 已通过 |
 | 1000 条消息与长文本 | 组件测试检查按需构建和溢出 | 已通过 |
 | 连续发送、切换后忽略旧请求 | 交互与异步释放测试 | 已通过 |
+| 图片消息上传/缓存/失败重试与离线排队 | `image_message_test.dart` 与传输/仓储测试 | 已通过 |
+| `typing` 发送与输入状态展示 | `chat_activity_provider_test.dart` / `chat_activity_test.dart` | 已通过（服务端 `typing` 已上线，客户端默认启用） |
 
 ## 团队走查
 
@@ -28,7 +30,7 @@
 
 ## 对接说明
 
-- A 的 `msg.read` 与 `presence` 可由客户端事件桥接。当前服务端尚未处理 `typing`，启用后可通过 `--dart-define=SONL_TYPING_SUPPORTED=true` 打开发送。
+- A 的 `msg.read`、`presence` 与 `typing` 已服务端上线（`docs/protocol.md` §4.1）；客户端 `chatActivityProvider` 默认发送 `typing` 帧并监听广播（无需 `SONL_TYPING_SUPPORTED` 开关），最后一次 `typing=true` 后服务端 3 秒自动补发 `false`。
 - B 的好友列表可监听 `chatActivityProvider` 的 `presence`。
-- D 的 `LocalMessageRepository.pageLocal` 提供本地历史分页。
+- D 的 `LocalMessageRepository.pageLocal` 提供本地历史分页；图片缓存与离线排队已接入 `ChatController` 与本地库 `queued` 状态。
 - 应用被系统终止后的消息投递依赖后续推送服务，当前本地通知无法保证收到消息。

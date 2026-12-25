@@ -201,6 +201,38 @@ void main() {
     await _waitFor(() => events.isNotEmpty);
     expect(events.single, isA<RepeatedAck>());
 
+    final imageFuture = transport.send(
+      'conv_1',
+      ChatMessage(
+        id: 'img_1',
+        clientMsgId: 'img_1',
+        type: 'image',
+        content: '/files/file_abc.png',
+        createdAt: DateTime.fromMillisecondsSinceEpoch(3000),
+        isMine: true,
+        status: MessageStatus.sending,
+      ),
+    );
+    await _waitFor(() => harness.socketRef.sent.length >= 3);
+    final imageFrame =
+        jsonDecode(harness.socketRef.sent.last) as Map<String, dynamic>;
+    final imageData = imageFrame['d'] as Map<String, dynamic>;
+    expect(imageData['type'], 'image');
+    expect(imageData['content'], '/files/file_abc.png');
+    harness.socketRef.push(<String, dynamic>{
+      't': 'msg.ack',
+      'id': imageFrame['id'],
+      'd': <String, dynamic>{
+        'clientMsgId': 'img_1',
+        'msgId': 'msg_2',
+        'convId': 'conv_1',
+        'seq': 8,
+        'createdAt': 3000,
+      },
+    });
+    final imageAck = await imageFuture;
+    expect(imageAck.seq, 8);
+
     await sub.cancel();
     transport.dispose();
     harness.dispose();
@@ -249,7 +281,7 @@ void main() {
         },
       },
     });
-    await _waitFor(() => events.length >= 1);
+    await _waitFor(() => events.isNotEmpty);
     await Future<void>.delayed(const Duration(milliseconds: 30));
 
     expect(events, hasLength(1));

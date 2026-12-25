@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 import '../../core/ws/ws_client.dart';
 import '../../core/ws/ws_frame.dart';
 import '../../data/models/message.dart';
@@ -24,7 +26,7 @@ class _WsPending {
 }
 
 /// 基于 [WsClient] 的真实聊天传输：发送 msg.send、接收 msg.ack/msg.new、处理 err 与断线。
-class WsChatTransport implements ChatTransport {
+class WsChatTransport implements ChatTransport, ChatConnectionAware {
   WsChatTransport({
     required WsClient client,
     required this.convId,
@@ -59,6 +61,12 @@ class WsChatTransport implements ChatTransport {
   /// 当前会话已见到的最大 seq，用于重连后 afterSeq 补拉。
   int get lastSeq => _lastSeq;
 
+  @override
+  bool get isTransportOnline => !_disposed && _client.state.isConnected;
+
+  @override
+  Listenable get transportConnection => _client;
+
   /// 断线后再次认证成功时触发，用于补拉离线消息。
   Stream<void> get reconnects => _reconnects.stream;
 
@@ -92,7 +100,7 @@ class WsChatTransport implements ChatTransport {
         data: <String, dynamic>{
           'clientMsgId': clientMsgId,
           'convId': convId,
-          'type': 'text',
+          'type': message.type,
           'content': message.content,
         },
       ),

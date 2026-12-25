@@ -49,7 +49,7 @@ git push
 | 真机连不上服务端 | 先手机浏览器测 `http://<IP>:8080/api/health`，再查防火墙，再换手机热点 |
 | 两人同时改了同一文件 | 目录独占边界；跨目录改动先群里说 |
 | 忘了 `flutter clean` 就打包 | D7 打包步骤固定先 `flutter clean` |
-| 演示时电脑 IP 变了 | 登录页允许改服务器地址（B 做的 P1）或现场用 `--dart-define` 重打；热点时 IP 固定好记 |
+| 演示时电脑 IP 变了 | 用 `--dart-define=API_BASE=...` 重新打包（登录页不支持改地址，勿依赖）；热点时提前固定 IP 并按 `out/README.md` §6 操作 |
 | 到最后才发现 Rive 没原创证据 | D1 起每次画完截图存 `docs/rive/` |
 
 ---
@@ -111,8 +111,10 @@ git push
 
 ## 4. 提交与答辩总检查（D7 / D8 用）
 
-- [ ] `docs/report.md` 定稿并导出 PDF/Word，含：实现与核心功能点（5 分）+ 每人个人总结反思（5 分）
-- [ ] 源码 zip 按规范打包、已解压复验、已上传 FTP `172.16.3.242 / upload_2907 / SW1005/教学班/` 并截图
-- [ ] 包内无 `memory/`、`.git/`、`build/`、`key.properties`、`*.jks`、`*.db`
-- [ ] 演示设备、热点、APK、录屏、报告全部备齐
-- [ ] 每人能讲清自己的 8 个 Step、对应评分项、以及"为什么这么做"
+- [x] `docs/report.md` 定稿（Markdown 电子版；导出 PDF/Word 时按需转换），含：实现与核心功能点（5 分）+ 每人个人总结反思（5 分）
+- [x] 源码 `Sonl_src.zip` 已按规范打包（277 个文件；最终字节数与 SHA-256 见 `out/README.md` §8），已解压复验（服务端 `dart pub get --offline` + 启动 + 烟测 `SMOKE OK`；客户端 `flutter pub get --offline` + `flutter analyze` 0 error/warning、16 条既有 info）
+- [ ] 上传 FTP：`172.16.3.242 / upload_2907 / SW1005/教学班/`（源码包 + 报告电子版），上传后回读文件列表并截图留档（**上传前需用户单独确认**）
+- [x] 包内无 `memory/`、`.git/`、`build/`、`.dart_tool/`、`key.properties`、`*.jks`、`*.db`、上传目录（打包脚本自检 + 解压扫描均通过）
+- [x] `out/app-release.apk`（70.38MB，V2 签名）与手动测试流程 `out/README.md` 已备齐；真机安装/主链路/通知/热点由用户按 `out/README.md` 执行
+- [ ] 演示设备、热点、录屏（建议 3 分钟完整链路）与课堂彩排：待用户真机测试时录制与演练
+- [ ] 每人能讲清自己的 8 个 Step、对应评分项、以及"为什么这么做"（答辩前按 `docs/handbook.md` §3.2 分工过一遍）

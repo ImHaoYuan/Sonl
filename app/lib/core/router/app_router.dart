@@ -10,8 +10,11 @@ import '../../features/chat/chat_route_page.dart';
 import '../../features/contacts/add_friend_page.dart';
 import '../../features/contacts/friend_requests_page.dart';
 import '../../features/groups/create_group_page.dart';
+import '../../features/groups/groups_page.dart';
 import '../../features/home/home_shell.dart';
+import '../../features/profile/edit_profile_page.dart';
 import '../../features/search/search_page.dart';
+import '../../features/settings/settings_page.dart';
 import '../../features/splash/splash_page.dart';
 
 /// 路由表与鉴权重定向：未登录访问深链统一跳转登录页。
@@ -55,11 +58,23 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/groups',
-        builder: (_, _) => const HomeShell(initialIndex: 2),
+        builder: (_, _) => const GroupsRoutePage(),
       ),
       GoRoute(
         path: '/groups/create',
         builder: (_, _) => const CreateGroupPage(),
+      ),
+      GoRoute(
+        path: '/profile',
+        builder: (_, _) => const HomeShell(initialIndex: 2),
+      ),
+      GoRoute(
+        path: '/profile/edit',
+        builder: (_, _) => const EditProfilePage(),
+      ),
+      GoRoute(
+        path: '/settings',
+        builder: (_, _) => const SettingsPage(),
       ),
       GoRoute(
         path: '/search',

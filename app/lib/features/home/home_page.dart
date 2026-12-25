@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/config/env.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/theme/colors.dart';
 import '../../core/theme/decorations.dart';
 import '../auth/auth_controller.dart';
 
@@ -42,7 +41,11 @@ class HomePage extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.cloud_rounded, size: 72, color: AppColors.primary),
+                Icon(
+                  Icons.cloud_rounded,
+                  size: 72,
+                  color: theme.colorScheme.primary,
+                ),
                 const SizedBox(height: AppSpacing.md),
                 Text('Sonl', style: theme.textTheme.headlineMedium),
                 const SizedBox(height: AppSpacing.sm),

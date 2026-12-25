@@ -3,9 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/network/error_mapper.dart';
-import '../../core/theme/colors.dart';
 import '../../core/theme/decorations.dart';
 import '../auth/auth_controller.dart';
+
+import 'login_success_trigger.dart';
 
 /// 登录页：账号 + 口令，错误口令在表单内提示。
 class LoginPage extends ConsumerStatefulWidget {
@@ -41,6 +42,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       await ref
           .read(authControllerProvider.notifier)
           .login(_username.text, _password.text);
+      ref.read(loginSuccessTriggerProvider.notifier).fire();
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } catch (_) {
@@ -81,10 +83,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.cloud_rounded,
                       size: 64,
-                      color: AppColors.primary,
+                      color: theme.colorScheme.primary,
                     ),
                     const SizedBox(height: AppSpacing.md),
                     Text(

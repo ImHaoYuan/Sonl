@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/network/error_mapper.dart';
 import '../../core/providers.dart';
 import '../../data/models/user.dart';
+import 'login_success_trigger.dart';
 
 enum AuthStatus { unknown, authenticated, unauthenticated }
 
@@ -89,9 +90,16 @@ class AuthController extends Notifier<AuthState> {
     unawaited(ref.read(wsClientProvider).connect());
   }
 
+  /// 编辑资料成功后同步全局登录态中的用户信息。
+  void updateCurrentUser(User user) {
+    if (state.status != AuthStatus.authenticated) return;
+    state = AuthState(status: state.status, user: user);
+  }
+
   Future<void> logout() async {
     ref.read(wsClientProvider).disconnect();
     ref.read(chatInboxProvider).reset();
+    ref.read(loginSuccessTriggerProvider.notifier).discard();
     await ref.read(tokenStoreProvider).clear();
     state = const AuthState(status: AuthStatus.unauthenticated);
   }

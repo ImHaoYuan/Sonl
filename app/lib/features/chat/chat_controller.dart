@@ -10,6 +10,9 @@ typedef ChatMessageHook = void Function(ChatMessage message);
 typedef ChatAckHook = void Function(ChatMessage message, ChatAck ack);
 
 /// 管理消息列表和发送状态，页面通过监听变化刷新。
+///
+/// 传输层实现 [ChatConnectionAware] 时，离线状态发送的文本消息以
+/// [MessageStatus.queued] 入队，恢复在线后按序发送；失败消息支持重试。
 class ChatController extends ChangeNotifier {
   ChatController({
     required this.convId,
@@ -17,16 +20,26 @@ class ChatController extends ChangeNotifier {
     List<ChatMessage>? initialMessages,
     String Function()? createId,
     this.onSending,
+    this.onQueued,
     this.onAcked,
     this.onFailed,
     this.onReceived,
   }) : _messages = List.of(initialMessages ?? const []),
        _createId = createId ?? _uuid {
     _subscription = transport.events.listen(_handleEvent);
+    final aware = transport is ChatConnectionAware
+        ? transport as ChatConnectionAware
+        : null;
+    _connection = aware?.transportConnection;
+    _connection?.addListener(_onConnectionChanged);
+    if (_messages.any((m) => m.status == MessageStatus.queued)) {
+      scheduleMicrotask(() => unawaited(_flushQueued()));
+    }
   }
 
-  /// 本地落库钩子：乐观插入、确认、失败与收到消息。
+  /// 本地落库钩子：乐观插入、离线排队、确认、失败与收到消息。
   final ChatMessageHook? onSending;
+  final ChatMessageHook? onQueued;
   final ChatAckHook? onAcked;
   final ChatMessageHook? onFailed;
   final ChatMessageHook? onReceived;
@@ -36,9 +49,23 @@ class ChatController extends ChangeNotifier {
   final List<ChatMessage> _messages;
   final String Function() _createId;
   late final StreamSubscription<ChatEvent> _subscription;
+  Listenable? _connection;
+  bool _flushing = false;
   bool _disposed = false;
 
   List<ChatMessage> get messages => List.unmodifiable(_messages);
+
+  /// 传输层当前是否在线；未实现 [ChatConnectionAware] 的传输视为在线。
+  bool get isOnline {
+    final aware = transport is ChatConnectionAware
+        ? transport as ChatConnectionAware
+        : null;
+    return aware?.isTransportOnline ?? true;
+  }
+
+  /// 当前处于离线排队状态的消息数。
+  int get queuedCount =>
+      _messages.where((m) => m.status == MessageStatus.queued).length;
 
   /// 历史页只合并消息，不触发新消息落库或发送回调。
   int prependHistory(Iterable<ChatMessage> history) {
@@ -76,43 +103,108 @@ class ChatController extends ChangeNotifier {
   void receiveMessage(ChatMessage message) =>
       _handleEvent(IncomingMessage(message));
 
-  /// 返回是否接受了输入，接受后立即插入发送中的气泡。
-  bool send(String input) {
-    final content = input.trim();
-    if (_disposed || content.isEmpty || content.length > 2000) return false;
+  /// 返回是否接受了输入，接受后立即插入发送中/排队中的气泡。
+  ///
+  /// [type] 默认 `text`；`image` 的 [input] 为上传后的文件地址（不裁剪、不限制长度）。
+  bool send(String input, {String type = 'text'}) {
+    if (_disposed) return false;
+    final String content;
+    if (type == 'image') {
+      content = input.trim();
+      if (content.isEmpty) return false;
+    } else {
+      content = input.trim();
+      if (content.isEmpty || content.length > 2000) return false;
+    }
     final id = _createId();
+    final online = isOnline;
     final message = ChatMessage(
       id: id,
+      type: type,
       clientMsgId: id,
       content: content,
       createdAt: DateTime.now(),
       isMine: true,
-      status: MessageStatus.sending,
+      status: online ? MessageStatus.sending : MessageStatus.queued,
     );
     _messages.add(message);
-    _invoke(() => onSending?.call(message));
+    if (online) {
+      _invoke(() => onSending?.call(message));
+    } else {
+      _invoke(() => onQueued?.call(message));
+    }
     notifyListeners();
-    unawaited(_deliver(message));
+    if (online) {
+      unawaited(_deliver(message));
+    } else {
+      unawaited(_flushQueued());
+    }
     return true;
   }
 
   void retry(String id) {
     if (_disposed) return;
     final index = _messages.indexWhere((m) => m.id == id);
-    if (index < 0 || _messages[index].status != MessageStatus.failed) return;
-    final message = _messages[index].copyWith(status: MessageStatus.sending);
+    if (index < 0) return;
+    final current = _messages[index];
+    if (current.status != MessageStatus.failed &&
+        current.status != MessageStatus.queued) {
+      return;
+    }
+    if (!isOnline) {
+      if (current.status == MessageStatus.queued) return;
+      final queued = current.copyWith(status: MessageStatus.queued);
+      _messages[index] = queued;
+      _invoke(() => onQueued?.call(queued));
+      notifyListeners();
+      return;
+    }
+    final message = current.copyWith(status: MessageStatus.sending);
     _messages[index] = message;
     _invoke(() => onSending?.call(message));
     notifyListeners();
     unawaited(_deliver(message));
   }
 
-  Future<void> _deliver(ChatMessage message) async {
+  void _onConnectionChanged() {
+    if (_disposed) return;
+    if (isOnline) {
+      unawaited(_flushQueued());
+    }
+    notifyListeners();
+  }
+
+  /// 按列表顺序逐个发送排队消息；任一失败即停止，保留其余排队状态。
+  Future<void> _flushQueued() async {
+    if (_disposed || _flushing || !isOnline) return;
+    _flushing = true;
+    try {
+      while (!_disposed && isOnline) {
+        final index = _messages.indexWhere(
+          (m) => m.status == MessageStatus.queued,
+        );
+        if (index < 0) break;
+        final message = _messages[index].copyWith(
+          status: MessageStatus.sending,
+        );
+        _messages[index] = message;
+        _invoke(() => onSending?.call(message));
+        notifyListeners();
+        final ok = await _deliver(message);
+        if (!ok) break;
+      }
+    } finally {
+      _flushing = false;
+    }
+  }
+
+  Future<bool> _deliver(ChatMessage message) async {
     try {
       final ack = await transport.send(convId, message);
       if (!_disposed) _applyAck(ack);
+      return true;
     } catch (_) {
-      if (_disposed) return;
+      if (_disposed) return false;
       final index = _messages.indexWhere((m) => m.id == message.id);
       if (index >= 0 && _messages[index].status == MessageStatus.sending) {
         _messages[index] = _messages[index].copyWith(
@@ -122,6 +214,7 @@ class ChatController extends ChangeNotifier {
         _invoke(() => onFailed?.call(failed));
         notifyListeners();
       }
+      return false;
     }
   }
 
@@ -174,6 +267,8 @@ class ChatController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _connection?.removeListener(_onConnectionChanged);
+    _connection = null;
     unawaited(_subscription.cancel());
     transport.dispose();
     super.dispose();

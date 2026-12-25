@@ -21,6 +21,16 @@ class MessageDao {
     );
   }
 
+  /// 离线排队消息：状态记为 `queued`，恢复连接后由控制器改为 sending。
+  Future<void> insertQueued(LocalMessage message) async {
+    final db = await _database;
+    await db.insert(
+      table,
+      message.copyWith(status: 'queued', syncState: 1).toMap(),
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
   Future<void> markAcked(
     String clientMsgId, {
     required String id,

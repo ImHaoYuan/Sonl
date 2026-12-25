@@ -64,6 +64,21 @@ class ApiClient {
   Future<dynamic> delete(String path, {Object? data}) =>
       _send('DELETE', path, data: data);
 
+  /// 上传 multipart/form-data（用于 `POST /api/files`）。
+  Future<dynamic> upload(String path, FormData formData) async {
+    try {
+      final response = await _dio.post<dynamic>(
+        path,
+        data: formData,
+        options: Options(contentType: 'multipart/form-data'),
+      );
+      return _unwrap(response.data);
+    } on DioException catch (error) {
+      await _handleDioError(error);
+      rethrow;
+    }
+  }
+
   Future<dynamic> _send(
     String method,
     String path, {
@@ -77,21 +92,29 @@ class ApiClient {
         queryParameters: query,
         options: Options(method: method),
       );
-      final body = response.data;
-      if (body is Map && body.containsKey('data')) {
-        return body['data'];
-      }
-      return body;
+      return _unwrap(response.data);
     } on DioException catch (error) {
-      final mapped = mapDioException(error);
-      if (mapped.isAuthInvalid) {
-        await _tokenStore.clear();
-        final handler = onAuthInvalid;
-        if (handler != null) {
-          await handler();
-        }
-      }
-      throw mapped;
+      await _handleDioError(error);
+      rethrow;
     }
+  }
+
+  dynamic _unwrap(dynamic body) {
+    if (body is Map && body.containsKey('data')) {
+      return body['data'];
+    }
+    return body;
+  }
+
+  Future<void> _handleDioError(DioException error) async {
+    final mapped = mapDioException(error);
+    if (mapped.isAuthInvalid) {
+      await _tokenStore.clear();
+      final handler = onAuthInvalid;
+      if (handler != null) {
+        await handler();
+      }
+    }
+    throw mapped;
   }
 }

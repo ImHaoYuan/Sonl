@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/theme/colors.dart';
 import '../../core/theme/decorations.dart';
 import '../auth/auth_controller.dart';
 
@@ -27,12 +26,13 @@ class _SplashPageState extends ConsumerState<SplashPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
     return Scaffold(
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.cloud_rounded, size: 88, color: AppColors.primary),
+            Icon(Icons.cloud_rounded, size: 88, color: primary),
             const SizedBox(height: AppSpacing.lg),
             Text('Sonl', style: theme.textTheme.headlineLarge),
             const SizedBox(height: AppSpacing.sm),
@@ -43,7 +43,7 @@ class _SplashPageState extends ConsumerState<SplashPage> {
               height: 28,
               child: CircularProgressIndicator(
                 strokeWidth: 3,
-                color: AppColors.primary,
+                color: primary,
               ),
             ),
           ],

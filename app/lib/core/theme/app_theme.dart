@@ -15,6 +15,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     required this.textSecondary,
     required this.divider,
     required this.cloud,
+    required this.accent,
     required this.cardRadius,
     required this.buttonRadius,
     required this.pagePadding,
@@ -27,6 +28,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
   final Color textSecondary;
   final Color divider;
   final Color cloud;
+  final Color accent;
   final double cardRadius;
   final double buttonRadius;
   final EdgeInsets pagePadding;
@@ -40,6 +42,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     Color? textSecondary,
     Color? divider,
     Color? cloud,
+    Color? accent,
     double? cardRadius,
     double? buttonRadius,
     EdgeInsets? pagePadding,
@@ -52,6 +55,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
       textSecondary: textSecondary ?? this.textSecondary,
       divider: divider ?? this.divider,
       cloud: cloud ?? this.cloud,
+      accent: accent ?? this.accent,
       cardRadius: cardRadius ?? this.cardRadius,
       buttonRadius: buttonRadius ?? this.buttonRadius,
       pagePadding: pagePadding ?? this.pagePadding,
@@ -71,6 +75,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
       textSecondary: Color.lerp(textSecondary, other.textSecondary, t)!,
       divider: Color.lerp(divider, other.divider, t)!,
       cloud: Color.lerp(cloud, other.cloud, t)!,
+      accent: Color.lerp(accent, other.accent, t)!,
       cardRadius: cardRadius + (other.cardRadius - cardRadius) * t,
       buttonRadius: buttonRadius + (other.buttonRadius - buttonRadius) * t,
       pagePadding: EdgeInsets.lerp(pagePadding, other.pagePadding, t)!,
@@ -122,16 +127,40 @@ abstract final class AppTheme {
       primary: textPrimary,
       secondary: textSecondary,
     );
+    final isDark = brightness == Brightness.dark;
     final scheme = ColorScheme.fromSeed(
       seedColor: AppColors.primary,
       brightness: brightness,
     ).copyWith(
       primary: AppColors.primary,
       onPrimary: AppColors.onPrimary,
-      primaryContainer: AppColors.primarySoft,
+      primaryContainer: isDark
+          ? AppColors.darkPrimaryContainer
+          : AppColors.primaryContainer,
+      onPrimaryContainer: isDark
+          ? AppColors.darkOnPrimaryContainer
+          : AppColors.onPrimaryContainer,
+      secondaryContainer: isDark
+          ? AppColors.darkSecondaryContainer
+          : AppColors.secondaryContainer,
+      onSecondaryContainer: isDark
+          ? AppColors.darkOnSecondaryContainer
+          : AppColors.onSecondaryContainer,
       surface: surface,
       onSurface: textPrimary,
-      error: AppColors.danger,
+      onSurfaceVariant: textSecondary,
+      surfaceContainerHighest: isDark
+          ? AppColors.darkSurfaceHigh
+          : AppColors.surfaceHigh,
+      outline: textSecondary,
+      error: isDark ? AppColors.darkError : AppColors.error,
+      onError: isDark ? AppColors.darkOnError : AppColors.onError,
+      errorContainer: isDark
+          ? AppColors.darkErrorContainer
+          : AppColors.errorContainer,
+      onErrorContainer: isDark
+          ? AppColors.darkOnErrorContainer
+          : AppColors.onErrorContainer,
     );
 
     return ThemeData(
@@ -174,18 +203,18 @@ abstract final class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.md),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+          borderSide: BorderSide(color: scheme.primary, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadii.md),
-          borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
+          borderSide: BorderSide(color: scheme.error, width: 1.5),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(64, 48),
-          backgroundColor: AppColors.primary,
-          foregroundColor: AppColors.onPrimary,
+          backgroundColor: scheme.primary,
+          foregroundColor: scheme.onPrimary,
           textStyle: textTheme.labelLarge,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadii.lg),
@@ -194,15 +223,25 @@ abstract final class AppTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: surface,
-        indicatorColor: AppColors.primarySoft,
+        indicatorColor: scheme.primaryContainer,
         elevation: 0,
         height: 64,
-        labelTextStyle: WidgetStatePropertyAll<TextStyle>(
-          TextStyle(fontSize: 12, color: textSecondary),
-        ),
-        iconTheme: WidgetStatePropertyAll<IconThemeData>(
-          IconThemeData(color: textPrimary),
-        ),
+        labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 12,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
+          );
+        }),
+        iconTheme: WidgetStateProperty.resolveWith<IconThemeData>((states) {
+          final selected = states.contains(WidgetState.selected);
+          return IconThemeData(
+            color: selected
+                ? scheme.onPrimaryContainer
+                : scheme.onSurfaceVariant,
+          );
+        }),
       ),
       extensions: <ThemeExtension<dynamic>>[
         AppTokens(
@@ -212,6 +251,7 @@ abstract final class AppTheme {
           textSecondary: textSecondary,
           divider: divider,
           cloud: cloud,
+          accent: isDark ? AppColors.darkAccent : AppColors.accent,
           cardRadius: AppRadii.lg,
           buttonRadius: AppRadii.lg,
           pagePadding: AppSpacing.page,

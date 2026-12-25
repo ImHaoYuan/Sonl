@@ -6,6 +6,7 @@ class ServerConfig {
     this.host = '0.0.0.0',
     this.port = 8080,
     this.dbPath = 'data/sonl.db',
+    this.uploadsDir = 'data/uploads',
     this.jwtSecret = 'sonl-dev-secret-change-me-in-production',
     this.jwtTtl = const Duration(days: 7),
     this.version = '1.0.0',
@@ -19,6 +20,7 @@ class ServerConfig {
       port:
           (rawPort != null && rawPort > 0 && rawPort < 65536) ? rawPort : 8080,
       dbPath: env['SONL_DB_PATH'] ?? 'data/sonl.db',
+      uploadsDir: env['SONL_UPLOADS_DIR'] ?? 'data/uploads',
       jwtSecret:
           env['SONL_JWT_SECRET'] ?? 'sonl-dev-secret-change-me-in-production',
       version: '1.0.0',
@@ -28,6 +30,7 @@ class ServerConfig {
   final String host;
   final int port;
   final String dbPath;
+  final String uploadsDir;
   final String jwtSecret;
   final Duration jwtTtl;
   final String version;

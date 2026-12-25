@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import 'chat_message.dart';
 
 /// 发送确认中与协议对应的字段。
@@ -34,4 +36,12 @@ abstract interface class ChatTransport {
   Stream<ChatEvent> get events;
   Future<ChatAck> send(String convId, ChatMessage message);
   void dispose();
+}
+
+/// 可选能力：传输层暴露是否在线及在线状态变化，供离线排队使用。
+abstract interface class ChatConnectionAware {
+  bool get isTransportOnline;
+
+  /// 在线/离线变化时触发 notifyListeners。
+  Listenable get transportConnection;
 }

@@ -23,10 +23,11 @@ class ApiUserRepository implements UserRepository {
 
   @override
   Future<User> updateMe({String? nickname, String? avatar, String? bio}) async {
+    // 三个字段都显式提交，null 表示清空头像/签名（服务端仅处理已给出字段）。
     final payload = <String, dynamic>{
-      'nickname': ?nickname,
-      'avatar': ?avatar,
-      'bio': ?bio,
+      'nickname': nickname,
+      'avatar': avatar,
+      'bio': bio,
     };
     final data = await _client.patch('/me', data: payload);
     return User.fromJson((data as Map).cast<String, dynamic>());

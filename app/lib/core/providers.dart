@@ -1,19 +1,21 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/config/env.dart';
+import '../core/files/image_cache_service.dart';
+import '../core/network/api_client.dart';
+import '../core/notifications/android_notification_backend.dart';
+import '../core/notifications/local_notifier.dart';
+import '../core/storage/token_store.dart';
+import '../core/ws/ws_client.dart';
 import '../data/repositories/auth_repository.dart';
 import '../data/repositories/conversation_repository.dart';
+import '../data/repositories/file_repository.dart';
 import '../data/repositories/friend_repository.dart';
 import '../data/repositories/local_message_repository.dart';
 import '../data/repositories/user_repository.dart';
 import '../features/auth/auth_controller.dart';
 import '../features/chat/notifiers/chat_inbox.dart';
 import '../features/chat/notifiers/ws_inbox_bridge.dart';
-import 'config/env.dart';
-import 'network/api_client.dart';
-import 'notifications/android_notification_backend.dart';
-import 'notifications/local_notifier.dart';
-import 'storage/token_store.dart';
-import 'ws/ws_client.dart';
 
 /// 全局依赖注入：测试可在 ProviderScope 中 override 这些 Provider。
 final tokenStoreProvider = Provider<TokenStore>(
@@ -45,6 +47,16 @@ final conversationRepositoryProvider = Provider<ConversationRepository>(
 
 final localMessageRepositoryProvider = Provider<LocalMessageRepository>(
   (ref) => LocalMessageRepository(),
+);
+
+/// 文件上传仓储（图片消息 `POST /api/files`）。
+final fileRepositoryProvider = Provider<FileRepository>(
+  (ref) => ApiFileRepository(ref.watch(apiClientProvider)),
+);
+
+/// 图片消息本地缓存（应用缓存目录 + LRU 上限）。
+final imageCacheProvider = Provider<ImageCacheService>(
+  (ref) => ImageCacheService(),
 );
 
 /// 全局唯一 WS 客户端；登录后由 AuthController 触发连接，退出时断开。

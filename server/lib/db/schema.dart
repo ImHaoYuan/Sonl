@@ -67,6 +67,17 @@ CREATE TABLE IF NOT EXISTS messages (
   created_at INTEGER NOT NULL
 )
 ''',
+  '''
+CREATE TABLE IF NOT EXISTS files (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  ext TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  size INTEGER NOT NULL,
+  uploader_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+)
+''',
   'CREATE INDEX IF NOT EXISTS idx_messages_conv_seq ON messages(conv_id, seq)',
   'CREATE INDEX IF NOT EXISTS idx_messages_conv_created ON messages(conv_id, created_at)',
   'CREATE INDEX IF NOT EXISTS idx_members_user ON conversation_members(user_id)',

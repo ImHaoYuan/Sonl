@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../rive/sonl_rive_view.dart';
 import '../theme/decorations.dart';
 
-/// 空态：图标 + 标题 + 说明 + 可选操作按钮。
-class EmptyState extends StatelessWidget {
+/// 空态：Rive 空态动画（可点击 poke）+ 标题 + 说明 + 可选操作按钮。
+/// 资源缺失时降级为原圆形图标占位。
+class EmptyState extends StatefulWidget {
   const EmptyState({
     super.key,
     required this.icon,
@@ -20,41 +22,73 @@ class EmptyState extends StatelessWidget {
   final VoidCallback? onAction;
 
   @override
+  State<EmptyState> createState() => _EmptyStateState();
+}
+
+class _EmptyStateState extends State<EmptyState> {
+  int _poke = 0;
+
+  Widget _fallbackIcon(ThemeData theme) {
+    final colors = theme.colorScheme;
+    return Container(
+      width: 72,
+      height: 72,
+      decoration: BoxDecoration(
+        color: colors.primaryContainer,
+        shape: BoxShape.circle,
+      ),
+      child: Icon(
+        widget.icon,
+        size: 36,
+        color: colors.onPrimaryContainer,
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                color: colors.primaryContainer,
-                shape: BoxShape.circle,
+            GestureDetector(
+              key: const ValueKey('empty-state-rive'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => setState(() => _poke++),
+              child: SonlRiveView(
+                asset: 'assets/rive/empty_state.riv',
+                stateMachine: 'EmptySM',
+                inputName: 'poke',
+                trigger: _poke,
+                width: 96,
+                height: 88,
+                semanticLabel: '空状态动画',
+                fallback: _fallbackIcon(theme),
               ),
-              child: Icon(icon, size: 36, color: colors.onPrimaryContainer),
             ),
             const SizedBox(height: AppSpacing.lg),
             Text(
-              title,
+              widget.title,
               style: theme.textTheme.titleMedium,
               textAlign: TextAlign.center,
             ),
-            if (description != null) ...[
+            if (widget.description != null) ...[
               const SizedBox(height: AppSpacing.sm),
               Text(
-                description!,
+                widget.description!,
                 style: theme.textTheme.bodySmall,
                 textAlign: TextAlign.center,
               ),
             ],
-            if (actionLabel != null && onAction != null) ...[
+            if (widget.actionLabel != null && widget.onAction != null) ...[
               const SizedBox(height: AppSpacing.lg),
-              OutlinedButton(onPressed: onAction, child: Text(actionLabel!)),
+              OutlinedButton(
+                onPressed: widget.onAction,
+                child: Text(widget.actionLabel!),
+              ),
             ],
           ],
         ),

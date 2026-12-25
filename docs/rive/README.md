@@ -66,4 +66,6 @@ SonlRiveView(
 - assets/rive/
 ```
 
-依赖：`rive: ^0.13.0`（本组件与 0.13.x 的 `StateMachineController` / `SMITrigger` / `RiveAnimation` API 兼容；0.14.x 已移除这些旧 API，本项目固定 0.13.x）。Step 32 已验证组件在 `rive ^0.13.0` 下可编译（`flutter analyze` 0 error），四处业务接入留待 D4。
+依赖：`rive: ^0.13.0`（本组件与 0.13.x 的 `StateMachineController` / `SMITrigger` / `RiveAnimation` API 兼容；0.14.x 已移除这些旧 API，本项目固定 0.13.x）。Step 32 已验证组件在 `rive ^0.13.0` 下可编译（`flutter analyze` 0 error）。
+
+> 集成现状（2026-12-25，Step 3 完成）：4 处均已接入——`login_success.riv` 在 `features/auth/login_page.dart` 登录成功后触发并由 `features/auth/login_success_celebration.dart` 在首页短暂展示（冷启动自动登录不触发）；`empty_state.riv` 在 `core/widgets/empty_state.dart` 空态组件中点击触发 `poke`；`send_delight.riv` 在 `features/chat/chat_page.dart` 发送成功触发；`bell.riv` 在 `core/notifications/in_app_banner.dart` 横幅出现/换消息时触发 `ring`。`SonlRiveView` 支持 `fallback` 自定义降级，资源缺失/状态机异常时显示降级占位不崩溃。

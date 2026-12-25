@@ -13,7 +13,8 @@ class MockConnectionBanner extends StatelessWidget {
     if (status == MockConnectionStatus.connected) {
       return const SizedBox.shrink();
     }
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final text = status == MockConnectionStatus.connecting
         ? '正在连接（模拟）'
         : '连接已断开，正在重连（模拟）';
@@ -21,7 +22,12 @@ class MockConnectionBanner extends StatelessWidget {
       width: double.infinity,
       color: colors.errorContainer,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Text(text, style: TextStyle(color: colors.onErrorContainer)),
+      child: Text(
+        text,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: colors.onErrorContainer,
+        ),
+      ),
     );
   }
 }

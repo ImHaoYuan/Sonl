@@ -143,7 +143,9 @@ class _ConversationListPageState extends ConsumerState<ConversationListPage> {
               createdAt: c.createdAt,
               lastSeq: c.lastSeq,
               unread: c.unread,
-              lastMsgPreview: c.lastMessage?.content,
+              lastMsgPreview: c.lastMessage?.type == 'image'
+                  ? '[图片]'
+                  : c.lastMessage?.content,
             ),
           )
           .toList(growable: false);
@@ -159,7 +161,9 @@ class _ConversationListPageState extends ConsumerState<ConversationListPage> {
       title: c.title,
       avatar: c.displayAvatar,
       isGroup: c.isGroup,
-      preview: c.lastMessage?.content,
+      preview: c.lastMessage?.type == 'image'
+          ? '[图片]'
+          : c.lastMessage?.content,
       timeMs: c.lastMsgAt,
       unread: c.unread,
     );

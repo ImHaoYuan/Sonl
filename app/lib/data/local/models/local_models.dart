@@ -31,6 +31,7 @@ class LocalMessage {
   bool get isSent => status == 'sent';
   bool get isFailed => status == 'failed';
   bool get isSending => status == 'sending';
+  bool get isQueued => status == 'queued';
 
   LocalMessage copyWith({
     String? id,

@@ -21,6 +21,19 @@ class GroupsPage extends ConsumerStatefulWidget {
   ConsumerState<GroupsPage> createState() => _GroupsPageState();
 }
 
+/// 独立路由 `/groups`：从消息页/我的页进入时带返回栏。
+class GroupsRoutePage extends StatelessWidget {
+  const GroupsRoutePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('群聊')),
+      body: const SafeArea(child: GroupsPage()),
+    );
+  }
+}
+
 class _GroupsPageState extends ConsumerState<GroupsPage> {
   List<Conversation> _groups = const [];
   bool _loading = true;
@@ -81,7 +94,9 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
               createdAt: c.createdAt,
               lastSeq: c.lastSeq,
               unread: c.unread,
-              lastMsgPreview: c.lastMessage?.content,
+              lastMsgPreview: c.lastMessage?.type == 'image'
+                  ? '[图片]'
+                  : c.lastMessage?.content,
             ),
           )
           .toList(growable: false);

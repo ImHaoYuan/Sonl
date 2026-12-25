@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/empty_state.dart';
+import '../../core/widgets/loading_view.dart';
 import '../../data/local/models/local_models.dart';
 import 'search_controller.dart';
 
@@ -66,6 +69,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
   Widget build(BuildContext context) {
     final state = ref.watch(searchControllerProvider);
     final theme = Theme.of(context);
+    final tokens = context.tokens;
     final grouped = <SearchHitKind, List<SearchHit>>{};
     for (final hit in state.hits) {
       grouped.putIfAbsent(hit.kind, () => []).add(hit);
@@ -96,26 +100,18 @@ class _SearchPageState extends ConsumerState<SearchPage> {
       body: SafeArea(
         child: switch (state) {
           SearchState(:final loading) when loading && state.hits.isEmpty =>
-            const Center(child: CircularProgressIndicator()),
-          SearchState(:final error) when error != null => Center(
-            child: Text(error),
+            const LoadingView(message: '正在搜索…'),
+          SearchState(:final error) when error != null => ErrorRetryView(
+            message: error,
+            onRetry: () => ref
+                .read(searchControllerProvider.notifier)
+                .search(state.query, convId: widget.convId),
           ),
-          SearchState(:final hits) when hits.isEmpty => Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.search_off,
-                  size: 48,
-                  color: theme.colorScheme.outline,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  state.query.isEmpty ? '输入关键字开始搜索' : '没有找到相关结果',
-                  style: theme.textTheme.bodyMedium,
-                ),
-              ],
-            ),
+          SearchState(:final hits) when hits.isEmpty => EmptyState(
+            icon: state.query.isEmpty
+                ? Icons.search_rounded
+                : Icons.search_off_rounded,
+            title: state.query.isEmpty ? '输入关键字开始搜索' : '没有找到相关结果',
           ),
           _ => ListView(
             padding: const EdgeInsets.symmetric(vertical: 8),
@@ -126,7 +122,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                   child: Text(
                     entry.key.label,
                     style: theme.textTheme.labelLarge?.copyWith(
-                      color: theme.colorScheme.primary,
+                      color: tokens.accent,
                     ),
                   ),
                 ),
@@ -155,7 +151,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
                             text: hit.snippet!,
                             keyword: state.query,
                             style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.outline,
+                              color: tokens.textSecondary,
                             ),
                           ),
                     onTap: () => _openHit(hit),
@@ -182,8 +178,10 @@ class _HighlightedText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.primary;
-    if (keyword.isEmpty) return Text(text, style: style, maxLines: 1);
+    final theme = Theme.of(context);
+    final baseStyle = style ?? theme.textTheme.bodyLarge;
+    final color = context.tokens.accent;
+    if (keyword.isEmpty) return Text(text, style: baseStyle, maxLines: 1);
     final lowerText = text.toLowerCase();
     final lowerKey = keyword.toLowerCase();
     final spans = <TextSpan>[];
@@ -192,12 +190,12 @@ class _HighlightedText extends StatelessWidget {
       final index = lowerText.indexOf(lowerKey, start);
       if (index < 0) break;
       if (index > start) {
-        spans.add(TextSpan(text: text.substring(start, index), style: style));
+        spans.add(TextSpan(text: text.substring(start, index), style: baseStyle));
       }
       spans.add(
         TextSpan(
           text: text.substring(index, index + keyword.length),
-          style: (style ?? const TextStyle()).copyWith(
+          style: baseStyle?.copyWith(
             color: color,
             fontWeight: FontWeight.bold,
           ),
@@ -206,12 +204,12 @@ class _HighlightedText extends StatelessWidget {
       start = index + keyword.length;
     }
     if (start < text.length) {
-      spans.add(TextSpan(text: text.substring(start), style: style));
+      spans.add(TextSpan(text: text.substring(start), style: baseStyle));
     }
     return RichText(
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      text: TextSpan(children: spans, style: style),
+      text: TextSpan(children: spans, style: baseStyle),
     );
   }
 }

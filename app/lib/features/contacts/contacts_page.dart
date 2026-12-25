@@ -10,8 +10,12 @@ import '../../core/theme/decorations.dart';
 import '../../core/widgets/empty_state.dart';
 import '../../core/widgets/loading_view.dart';
 import '../../core/widgets/user_avatar.dart';
+import '../../core/ws/presence_handler.dart';
+import '../../core/ws/ws_client.dart';
 import '../../data/local/models/local_models.dart';
 import '../../data/models/user.dart';
+import '../chat/chat_activity.dart';
+import '../chat/chat_activity_provider.dart';
 
 /// 联系人 Tab：好友列表（含在线状态）+ 添加好友/好友申请入口。
 class ContactsPage extends ConsumerStatefulWidget {
@@ -26,11 +30,39 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
   bool _loading = true;
   String? _error;
   String? _openingId;
+  late final ChatActivity _activity;
+  late final WsClient _wsClient;
 
   @override
   void initState() {
     super.initState();
+    _activity = ref.read(chatActivityProvider);
+    _activity.presence.addListener(_onLiveStatusChanged);
+    _wsClient = ref.read(wsClientProvider);
+    _wsClient.addListener(_onLiveStatusChanged);
     unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _activity.presence.removeListener(_onLiveStatusChanged);
+    _wsClient.removeListener(_onLiveStatusChanged);
+    super.dispose();
+  }
+
+  void _onLiveStatusChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// WS 在线且收到过该用户的 presence 帧时以实时状态为准，否则回退 REST 快照。
+  bool _isOnline(User friend) {
+    if (_wsClient.state.isConnected) {
+      final live = _activity.presence.status(friend.id);
+      if (live != PresenceStatus.unknown) {
+        return live == PresenceStatus.online;
+      }
+    }
+    return friend.online;
   }
 
   Future<void> _load({bool silent = false}) async {
@@ -191,17 +223,18 @@ class _ContactsPageState extends ConsumerState<ContactsPage> {
         separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
         itemBuilder: (context, index) {
           final friend = _friends[index];
+          final online = _isOnline(friend);
           return Card(
             child: ListTile(
               key: ValueKey('friend-${friend.id}'),
               leading: UserAvatar(
                 name: friend.displayName,
                 avatar: friend.avatar,
-                online: friend.online,
+                online: online,
               ),
               title: Text(friend.displayName),
               subtitle: Text(
-                '@${friend.username} · ${friend.online ? '在线' : '离线'}',
+                '@${friend.username} · ${online ? '在线' : '离线'}',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               trailing: _openingId == friend.id

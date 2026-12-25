@@ -50,7 +50,7 @@ class MessageService {
     final cleanClientMsgId = _validateClientMsgId(clientMsgId);
     final cleanConvId = _validateConvId(convId);
     final cleanType = _validateType(type);
-    final cleanContent = _validateContent(content);
+    final cleanContent = _validateContent(content, cleanType);
 
     conversationService.requireMember(cleanConvId, senderId);
     conversationService.requireSingleFriend(cleanConvId, senderId);
@@ -226,19 +226,31 @@ class MessageService {
     if (value is! String || value.isEmpty) {
       throw ApiException.validation('消息类型不能为空');
     }
-    if (value != 'text') {
+    if (value != 'text' && value != 'image') {
       throw ApiException.validation('暂不支持的消息类型：$value');
     }
     return value;
   }
 
-  String _validateContent(Object? value) {
+  String _validateContent(Object? value, String type) {
     if (value is! String) {
       throw ApiException.validation('消息内容必须是字符串');
     }
     final content = value.trim();
     if (content.isEmpty) {
       throw ApiException.validation('消息内容不能为空');
+    }
+    if (type == 'image') {
+      // 图片消息 content 为上传后返回的文件访问路径（或绝对 URL）。
+      if (!content.startsWith('/files/') &&
+          !content.startsWith('http://') &&
+          !content.startsWith('https://')) {
+        throw ApiException.validation('图片消息 content 必须是图片文件地址');
+      }
+      if (content.runes.length > 500) {
+        throw ApiException.validation('图片地址过长');
+      }
+      return content;
     }
     if (content.runes.length > 2000) {
       throw ApiException.validation('消息内容最多 2000 个字符');

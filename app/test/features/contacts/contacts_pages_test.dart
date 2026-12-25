@@ -3,15 +3,95 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sonl/core/providers.dart';
 import 'package:sonl/core/theme/app_theme.dart';
+import 'package:sonl/core/ws/ws_client.dart';
 import 'package:sonl/data/models/friend_request.dart';
 import 'package:sonl/data/models/user.dart';
+import 'package:sonl/features/chat/chat_activity.dart';
+import 'package:sonl/features/chat/chat_activity_provider.dart';
 import 'package:sonl/features/contacts/add_friend_page.dart';
 import 'package:sonl/features/contacts/contacts_page.dart';
 import 'package:sonl/features/contacts/friend_requests_page.dart';
 
 import '../../support/fakes.dart';
 
+class _FakeWsClient extends WsClient {
+  _FakeWsClient()
+    : super(wsUrl: 'ws://localhost/ws', tokenProvider: () async => null);
+
+  WsClientState _fakeState = const WsClientState(
+    status: WsConnectionStatus.connected,
+  );
+
+  @override
+  WsClientState get state => _fakeState;
+
+  void setStatus(WsConnectionStatus status) {
+    _fakeState = WsClientState(status: status);
+    notifyListeners();
+  }
+
+  @override
+  Future<void> connect() async {}
+
+  @override
+  void disconnect() {}
+}
+
 void main() {
+  testWidgets('联系人页实时在线状态：presence 覆盖快照，断线回退 REST', (tester) async {
+    final friends = FakeFriendRepository()
+      ..friends = const [
+        User(
+          id: 'usr_2',
+          username: 'demo2',
+          nickname: '云朵二号',
+          online: false,
+          createdAt: 1,
+        ),
+        User(
+          id: 'usr_3',
+          username: 'demo3',
+          nickname: '云朵三号',
+          online: true,
+          createdAt: 1,
+        ),
+      ];
+    final ws = _FakeWsClient();
+    final activity = ChatActivity(transport: MockActivityTransport());
+    addTearDown(activity.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          friendRepositoryProvider.overrideWithValue(friends),
+          wsClientProvider.overrideWithValue(ws),
+          chatActivityProvider.overrideWithValue(activity),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const Scaffold(body: ContactsPage()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('@demo2 · 离线'), findsOneWidget);
+    expect(find.text('@demo3 · 在线'), findsOneWidget);
+
+    activity.handleFrame('presence', {'userId': 'usr_2', 'online': true});
+    activity.handleFrame('presence', {'userId': 'usr_x', 'online': false});
+    await tester.pump();
+    expect(find.text('@demo2 · 在线'), findsOneWidget);
+    expect(find.text('@demo3 · 在线'), findsOneWidget);
+
+    activity.handleFrame('presence', {'userId': 'usr_3', 'online': false});
+    await tester.pump();
+    expect(find.text('@demo3 · 离线'), findsOneWidget);
+
+    ws.setStatus(WsConnectionStatus.disconnected);
+    await tester.pump();
+    expect(find.text('@demo2 · 离线'), findsOneWidget);
+    expect(find.text('@demo3 · 在线'), findsOneWidget);
+  });
   testWidgets('联系人页展示好友与在线状态', (tester) async {
     final friends = FakeFriendRepository()
       ..friends = const [

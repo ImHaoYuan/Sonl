@@ -1,6 +1,6 @@
 # D 部分：本地持久化与搜索接入说明（D0~D2）
 
-> 状态：2026-12-23 集成修复 Step 40~41 已完成接线：本地落库接入 C 的发送/ACK/接收/补拉链路，`/search` 路由、首页与聊天页会话内搜索入口、`msgId` 定位高亮均已可用，DAO/控制器/页面单测通过（`sqflite_common_ffi` dev 依赖）。真机断网重开与搜索定位待 D5/D6 验证。  
+> 状态：2026-12-23 集成修复 Step 40~41 已完成接线：本地落库接入 C 的发送/ACK/接收/补拉链路，`/search` 路由、首页与聊天页会话内搜索入口、`msgId` 定位高亮均已可用，DAO/控制器/页面单测通过（`sqflite_common_ffi` dev 依赖）。真机断网重开与搜索定位待 `docs/steps.md` Step 7/8（D5/D6）验证。  
 > 原则：D 只写 `app/lib/data/local/`、`app/lib/data/repositories/local_message_repository.dart`、`app/lib/features/search/`，不修改 B/C 文件（集成修复阶段经用户授权跨目录接线）。
 
 ## 1. 已实现文件

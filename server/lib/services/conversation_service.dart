@@ -38,6 +38,18 @@ class ConversationService {
     }
   }
 
+  /// 会话全部成员 ID（按加入时间升序）。
+  List<String> memberIds(String convId) {
+    return db
+        .select(
+          'SELECT user_id FROM conversation_members WHERE conv_id = ? '
+          'ORDER BY joined_at ASC',
+          [convId],
+        )
+        .map((row) => row['user_id'] as String)
+        .toList(growable: false);
+  }
+
   bool areFriends(String userId, String friendId) {
     return db.select(
       'SELECT 1 FROM friendships WHERE user_id = ? AND friend_id = ? LIMIT 1',
