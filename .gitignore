@@ -44,6 +44,9 @@ server/data/backup/
 *.zip
 *.tar.gz
 
+# 图标预览图（本地生成，不入库）
+out/icon_preview.png
+
 # 环境与密钥
 .env
 .env.*

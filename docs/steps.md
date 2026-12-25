@@ -12,9 +12,9 @@
 | 项 | 状态 |
 |---|---|
 | 服务端 `server/` | A0~A7 + A3b + Step 5 图片上传 + Step 6 typing 完成；`dart analyze` 0 issue，`dart test` 101 项通过，烟测 `SMOKE OK` |
-| 客户端 `app/` | `flutter test` 113 项全通过，`flutter analyze` 0 error/warning（16 条既有 info）；B0~B7、C0~C7、D0~D4 + Step 5 图片/离线排队 + Step 6 typing 默认启用完成；Step 7 release APK 已构建（`out/app-release.apk`，70.38MB） |
-| 交付物 | `docs/report.md` 已定稿；`Sonl_src.zip` 已生成并解压复验（277 文件，最终字节数与 SHA-256 见 `out/README.md` §8）；`out/app-release.apk` + `out/README.md` 已就绪；`docs/steps.md` / `agent-context.md` / `index.md` / `steps_*.md` 已校准，相对链接 96 条全部有效 |
-| 剩余工作 | 全部计划步骤完成；待用户执行/确认：真机手动测试（`out/README.md`）、FTP 上传与回读（需单独同意）、演示录屏与课堂彩排 |
+| 客户端 `app/` | `flutter test` **118 项全通过**（33 个测试文件），`flutter analyze` 0 error/warning（16 条既有 info）；B0~B7、C0~C7、D0~D4 + Step 5 图片/离线排队 + Step 6 typing 默认启用完成；Step 11~13 完成原创应用图标（自适应 + Android 13 单色）、全局页面转场与底部 Tab 切换动效，release APK 已重建（`out/app-release.apk`，74,017,629 字节 / 70.59MB，V2 签名，SHA-256 `1ABE88087A8B01E456097ECFCC8451FBAC7387988BAFC44B8434C1F84C9F9F35`） |
+| 交付物 | `docs/report.md` 已定稿并同步图标/动效与重建结果；`Sonl_src.zip` 已重新打包并解压复验（文件数、字节数与 SHA-256 见 `out/README.md` §8）；`out/app-release.apk` + `out/README.md` + `out/icon_preview.png` 已就绪；`docs/steps.md` / `agent-context.md` / `index.md` / `steps_*.md` 已校准，相对链接全部有效 |
+| 剩余工作 | 全部计划步骤（Step 0~13）完成；待用户执行/确认：真机手动测试（`out/README.md`，含新图标与转场观感）、FTP 上传与回读（需单独同意）、演示录屏与课堂彩排 |
 
 ## 步骤总览
 
@@ -31,9 +31,9 @@
 | 8 | D6 | AC-01~AC-30 验收自测与缺陷收敛 | ✅ 2026-12-25（真机项待用户手动验证） |
 | 9 | D7 | 报告、打包、提交与演示彩排 | ✅ 2026-12-25（报告/打包/复验完成；FTP 上传与彩排待用户确认/执行） |
 | 10 | DOC | 最终文档校准与记忆收尾 | ✅ 2026-12-25 |
-| 11 | UI·图标 | 原创应用图标与自适应图标资源 | ⏳ 待开始（方案待确认） |
-| 12 | UI·动效 | 路由转场与底部 Tab 切换平滑动效 | ⏳ 待开始（方案待确认） |
-| 13 | 交付 | 重建 APK、同步交付物与文档记忆 | ⏳ 待开始（方案待确认） |
+| 11 | UI·图标 | 原创应用图标与自适应图标资源 | ✅ 2026-12-25 |
+| 12 | UI·动效 | 路由转场与底部 Tab 切换平滑动效 | ✅ 2026-12-25 |
+| 13 | 交付 | 重建 APK、同步交付物与文档记忆 | ✅ 2026-12-25 |
 
 ## 决策点（2026-12-25 已确认）
 
@@ -144,13 +144,13 @@
 ## 新任务（2026-12-25 追加）：应用图标与页面切换动效
 
 > 需求原话：给当前项目制作一个图标（当前 APK 默认图标仍是 Flutter 图标）；给 APK 的页面切换添加平滑特效。
-> 状态：**方案待确认**；以下 3 个步骤未获确认前不修改任何代码。
+> 状态：**已确认并完成（2026-12-25）**；Step 11~13 已按确认执行（采用推荐图标视觉、重建 release APK 并重新打包 `Sonl_src.zip`、记忆追加不优化）。
 
-### 决策点（待用户确认）
+### 决策点（2026-12-25 已确认）
 
-1. **图标视觉**：推荐「粉色渐变圆角底 + 白色云朵聊天气泡 + 3 个“正在输入”圆点」（呼应启动页云朵图标与 `#F06292`/`#FFF6F9` 主题）；可选「字母 S 组合」或用户提供参考。
-2. **交付范围**：是否重建 release APK（`out/app-release.apk`，沿用现有签名与 `API_BASE=http://10.190.35.92:8080`）并同步重新打包 `Sonl_src.zip`；推荐全部重建。不执行 adb。
-3. **记忆**：本次按既有方式追加 `memory/2026-12-25.md` 并同步 `memory/index.md`（不优化既有记忆）；需会话级同意。
+1. **图标视觉**：推荐「粉色渐变圆角底 + 白色云朵聊天气泡 + 3 个“正在输入”圆点」（呼应启动页云朵图标与 `#F06292`/`#FFF6F9` 主题）；可选「字母 S 组合」或用户提供参考。——已确认采用推荐视觉。
+2. **交付范围**：是否重建 release APK（`out/app-release.apk`，沿用现有签名与 `API_BASE=http://10.190.35.92:8080`）并同步重新打包 `Sonl_src.zip`；推荐全部重建。不执行 adb。——已确认全部重建。
+3. **记忆**：本次按既有方式追加 `memory/2026-12-25.md` 并同步 `memory/index.md`（不优化既有记忆）；需会话级同意。——已确认追加并同步、不优化。
 
 ### Step 11 · 原创应用图标与自适应图标
 
@@ -177,3 +177,9 @@
 - 涉及文件：`out/app-release.apk`、`out/README.md`、`out/icon_preview.png`、`Sonl_src.zip`（决策点 2 确认后）、`docs/steps.md`、`docs/deploy.md`/`docs/report.md`（按需简述图标与转场）、`memory/2026-12-25.md`、`memory/index.md`。
 - 关键内容：按既有环境变量与 `flutter build apk --release --dart-define=API_BASE=http://10.190.35.92:8080` 构建，复制为 `out/app-release.apk`；记录字节数/SHA-256；`apksigner` 校验 V2；解压检查新图标资源与转场代码已打入（不运行 adb）；重新执行 `tool/package.ps1` 生成 `Sonl_src.zip` 并解压复验、更新 `out/README.md` §8；更新 `docs/steps.md` 状态与执行记录、按需同步 `docs/agent-context.md`/`docs/report.md`；追加记忆并同步索引。
 - 完成判据：APK 构建成功、≤80MB、V2 签名通过、APK 内含新图标与动效；`Sonl_src.zip` 解压复验通过且哈希回写；文档/记忆记录实际结果；未执行 adb、git commit/push 或 FTP 上传。
+
+### 执行记录（新任务）
+
+- 2026-12-25 Step 11 完成：新增 `tool/generate_icon.py`（Pillow 3× 超采样、1024 逻辑画布，可重复生成图标）；设计为粉色渐变底（`#FF9ABB → #F06292 → #E0457B`）+ 白色云朵聊天气泡 + 三枚粉色圆点；覆盖 `mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher.png`（48/72/96/144/192）并新增 `ic_launcher_round.png`、自适应 `ic_launcher_background.png` / `ic_launcher_foreground.png` / `ic_launcher_monochrome.png`（108/162/216/324/432，前景最大半径 131.2px ≤ 安全区 132px）；新增 `mipmap-anydpi-v26/{ic_launcher,ic_launcher_round}.xml` 与 `mipmap-anydpi-v33/` 单色版本；`AndroidManifest.xml` 增加 `android:roundIcon="@mipmap/ic_launcher_round"`；预览图 `out/icon_preview.png` 展示旧版圆角方形/圆形自适应/深色主题单色图标及 48~144px 可读性。APK 资源编译由 Step 13 release 构建验证；未执行 adb。
+- 2026-12-25 Step 12 完成：新增 `app/lib/core/router/sonl_page_transitions.dart`（`SonlPageTransitionsBuilder`：新页淡入 + 上移 `Offset(0, 0.04)` + 缩放 0.985→1.0，`easeOutCubic`，进入 260ms / 返回 220ms；被覆盖旧页同步淡化至 0.86 并缩放至 0.97；`MediaQuery.disableAnimations` 时直接返回 child），并在 `AppTheme.light()/dark()` 的 `pageTransitionsTheme` 为全平台挂载；新增 `app/lib/core/widgets/animated_indexed_stack.dart`（`AnimatedIndexedStack`：Stack 保活子页 + 每页 `IgnorePointer`/`ExcludeSemantics` 隐藏态禁用 + 淡入淡出与 2.5% 位移 220ms；`TickerMode` 置于外层动画与页面内容之间，仅静音隐藏/退场页自身 Ticker，不阻断退场淡出），替换 `app/lib/features/home/home_shell.dart` 的 `IndexedStack`；新增测试 `app/test/core/router/page_transitions_test.dart`、`app/test/features/home/home_tab_transition_test.dart`（共 5 项，覆盖全平台挂载、push/pop 中间帧与结束态、disableAnimations 直出、Tab 保活/隐藏页禁交互与 Ticker、HomeShell 底部三 Tab 切换）。验证：`flutter analyze` 0 error/warning（16 条既有 info 未增）；`flutter test` 118 项全部通过；未改路由路径/重定向守卫，未新增依赖。
+- 2026-12-25 Step 13 完成：重建 release APK——首次因 `app/pubspec.lock` 与包配置回退到清华镜像 `%47` 缓存目录，导致 `rive_common` CMake/ninja 失败；设 `PUB_HOSTED_URL=https://pub.flutter-io.cn` 执行 `flutter pub get` 恢复（`pubspec.lock` 与已提交版本一致）后，以 `FLUTTER_STORAGE_BASE_URL=https://storage.flutter-io.cn` 执行 `flutter build apk --release --dart-define=API_BASE=http://10.190.35.92:8080` 成功；`out/app-release.apk` 74,017,629 字节（70.59MB，≤80MB），SHA-256 `1ABE88087A8B01E456097ECFCC8451FBAC7387988BAFC44B8434C1F84C9F9F35`；`apksigner` 校验 V2 通过（1 个签名者，CN=Sonl, OU=SW1005, RSA 2048）；`aapt2` 确认 5 套 mipmap（`ic_launcher`/`round`/`background`/`foreground`/`monochrome`，含 `anydpi-v26` 与 `anydpi-v33` 单色自适应 XML）、Manifest `icon`/`roundIcon` 已写入；APK 内 13 个图标 PNG 与 `tool/generate_icon.py` 生成文件字节一致；3 个 ABI 的 `libapp.so` 均检出 `SonlPageTransitionsBuilder`、`AnimatedIndexedStack`、`animated-indexed-stack-item` 与 `API_BASE` 字面量。同步更新 `out/README.md`、`README.md`、`docs/agent-context.md`、`docs/deploy.md`、`docs/report.md`、`docs/acceptance.md`、`docs/handbook.md`、`docs/steps_core.md`、`docs/steps_chat.md`；重新执行 `tool/package.ps1` 生成 `Sonl_src.zip` 并解压复验（顶层结构、禁用项 NONE、含新增源码/图标资源/测试；服务端 `dart pub get --offline`/`dart analyze` 0 issue/seed/健康检查 200/`smoke.dart` `SMOKE OK`；客户端 `flutter pub get --offline`/`flutter analyze --no-fatal-infos --no-pub` 0 error/warning，16 条既有 info），最终文件数/字节数/SHA-256 写入 `out/README.md` §8；追加 `memory/2026-12-25.md` 并同步 `memory/index.md`（仅追加不优化）；未执行 adb、git commit/push 或 FTP 上传。

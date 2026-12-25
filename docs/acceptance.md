@@ -3,7 +3,7 @@
 > 负责人：D 汇总；2026-12-25 单人收尾逐项校准（Step 8）。
 > 状态图例：✅ 通过（已由自动化测试/构建/文档证据验证）｜⏳ 待用户手动真机验证｜❌ 未通过（需修复）｜— 不由 D 负责。
 > 真机说明：按用户要求，真机安装与手动测试由用户执行，流程见 [`out/README.md`](../out/README.md)；涉及真机的条目在证据栏注明“自动化已通过/待手测”，不虚报真机结果。
-> **验证基线（2026-12-25 Step 8 复跑）**：服务端 `dart analyze` 0 issue、`dart test` **101 项全通过**、临时库烟测 **SMOKE OK**；客户端 `flutter analyze` 0 error/warning（16 条既有 info）、`flutter test` **113 项全通过**；release APK 构建成功（73,794,820 字节 / 70.38MB，V2 签名校验通过，`out/app-release.apk`）。
+> **验证基线（2026-12-25 Step 13 复跑）**：服务端 `dart analyze` 0 issue、`dart test` **101 项全通过**、临时库烟测 **SMOKE OK**；客户端 `flutter analyze` 0 error/warning（16 条既有 info）、`flutter test` **118 项全通过**（33 个测试文件）；release APK 构建成功并重建（74,017,629 字节 / 70.59MB，V2 签名校验通过，`out/app-release.apk`，含原创图标与页面切换动效）。
 
 | 编号 | 验收项 | 主责 | 当前状态 | 证据/备注 |
 |---|---|---|---|---|
@@ -11,7 +11,7 @@
 | AC-02 | 会话列表正确排序与未读数 | B/C/D | ✅ 通过 | `conversation_list_test.dart`（按最后消息时间倒序、未读角标、预览、点击跳转）；服务端 `conversation_test.dart`（`lastMsgAt` 排序、unread 字段）；`local_message_repository_test.dart`（未读累加/清零、防重复）。 |
 | AC-03 | 好友搜索与申请 | A/B | ✅ 通过 | 服务端 `friend_test.dart`（用户搜索、发送申请校验/幂等、申请列表、同意/拒绝、双向好友与单聊生成、删除好友、WS 推送）；客户端 `contacts_pages_test.dart`（好友列表与在线状态、添加好友页搜索并发送申请、申请页同意后清空）。 |
 | AC-04 | 群聊列表与群详情 | A/B/C | ✅ 通过 | 服务端 `group_test.dart`（建群校验/群主、`GET /api/groups`、邀请/退群/群主转移、`conversation.new` 推送）；客户端 `groups_pages_test.dart`（群列表群名与成员数、勾选好友建群）、`group_chat_test.dart`（成员展示、邀请去重、退群确认）。 |
-| AC-05 | 主题色、圆角、云朵装饰统一 | B | ✅ 通过 | `theme_test.dart`（浅/深色令牌）、`ui_audit_test.dart`（语义色对比度、导航栏解析、13 个页面 360×740 无溢出）；`docs/ui-audit.md` 记录模板对照与收口结论。 |
+| AC-05 | 主题色、圆角、云朵装饰统一 | B | ✅ 通过 | `theme_test.dart`（浅/深色令牌）、`ui_audit_test.dart`（语义色对比度、导航栏解析、13 个页面 360×740 无溢出）；`docs/ui-audit.md` 记录模板对照与收口结论；原创应用图标（粉渐变底 + 白色云朵聊天气泡 + 三点，含自适应与 Android 13 单色主题图标）与页面转场/底部 Tab 切换动效见 Step 11~12（`page_transitions_test.dart`、`home_tab_transition_test.dart` 共 5 项），真机观感待用户手动确认。 |
 | AC-06 | 组件库复用 ≥8 个 | B | ✅ 通过 | `core_widgets_test.dart` 覆盖 `PrimaryButton`、`AppTextField`、`UserAvatar`、`AppUnreadBadge`、`EmptyState`、`SectionTitle`、`CloudHeader`、`LoadingView`、`ErrorRetryView` 等 ≥8 个通用组件；`InAppBanner`、`MessageBubble` 等业务组件复用见 `docs/ui-audit.md`。 |
 | AC-07 | 空态/加载态/错误态 | B/C/D | ✅ 通过 | `search_page_test.dart`（引导态/加载/错误重试/空结果）；`profile_pages_test.dart`（加载失败错误态并可重试）；`chat_history_ui_test.dart`（历史加载失败重试）；`core_widgets_test.dart`（`EmptyState`/`LoadingView`/`ErrorRetryView`）；空态接入 `empty_state.riv`。 |
 | AC-08 | 小屏适配无溢出 | B | ✅ 通过 | `ui_audit_test.dart` 在 360×740 浅/深色下遍历 13 个关键页面（含登录、会话、聊天、联系人、群聊、搜索、个人、设置等），无 RenderFlex 溢出。 |
@@ -32,11 +32,11 @@
 | AC-23 | 原创 Rive 资产 | D | ✅ 通过 | 4 个 `.riv`（`login_success`/`empty_state`/`send_delight`/`bell`）均由 OpenRive 0.2.14 从 blank 模板自制，含 `idle`/`action` 时间线、State Machine、trigger 输入与 click listener；`docs/rive/rive-projects.json` 记录工程 ID/编辑器 URL/状态机清单，全部通过 `diagnose_project`（`valid=true`、字节往返一致）。说明：未保留编辑器过程截图，以工程元数据与诊断记录为原创证据。 |
 | AC-24 | 4 处 Rive 交互 | D+B/C | ✅ 通过 | `sonl_rive_integration_test.dart`（4 项：资源缺失降级占位、`EmptyState` 接入并点击 `poke`、`InAppBanner` 接入 `bell.riv` 换消息重新 `ring`、登录成功庆祝层读取触发并自动消失）；`docs/rive/README.md` 记录 4 处最终接入位置与输入名。 |
 | AC-25 | 动画与业务状态联动 | D+B/C | ✅ 通过 | 登录成功→`LoginSM/play`（`login_page.dart` + `login_success_celebration.dart`）；发送成功（`msg.ack`/sent）→`SendSM/burst`（`chat_page.dart`/`MessageBubble`）；空态/搜索无结果→`EmptySM/poke`；收到新消息横幅→`BellSM/ring`。对应测试见 AC-24 及 `chat_interaction_test.dart`。 |
-| AC-26 | release APK 真机安装 | D | ⏳ 待真机安装 | release APK 已构建成功：`out/app-release.apk`，73,794,820 字节（70.38MB ≤80MB），`apksigner` 验证 V2 签名通过（CN=Sonl/OU=SW1005，RSA 2048），主 Manifest 已含 `INTERNET`/`ACCESS_NETWORK_STATE`/`POST_NOTIFICATIONS` 与 `usesCleartextTraffic=true`；安装截图/启动结果待用户手动测试。 |
+| AC-26 | release APK 真机安装 | D | ⏳ 待真机安装 | release APK 已重建成功：`out/app-release.apk`，74,017,629 字节（70.59MB ≤80MB），`apksigner` 验证 V2 签名通过（CN=Sonl/OU=SW1005，RSA 2048），主 Manifest 已含 `INTERNET`/`ACCESS_NETWORK_STATE`/`POST_NOTIFICATIONS`、`usesCleartextTraffic=true` 与 `roundIcon`；`aapt2` 确认 5 套 mipmap（含 `anydpi-v26`/`anydpi-v33` 自适应/单色图标），`libapp.so` 检出 `SonlPageTransitionsBuilder`/`AnimatedIndexedStack` 与 `API_BASE`；安装截图/启动结果/图标与转场观感待用户手动测试。 |
 | AC-27 | 真机完整链路 | 全员 | ⏳ 待真机手动验证 | 自动化与烟测主链路通过（注册登录、单聊/群聊、未读、搜索、Rive、typing、图片、离线排队）；真机“登录→私聊→群聊→未读/通知→搜索定位→Rive”手动步骤见 `out/README.md` §4。 |
 | AC-28 | 演示环境可复现 | A/D | ⏳ 待热点实测 | 服务端 `server/run.ps1`、`dart run tool/seed.dart`、`tool/smoke.dart`（本次 `SMOKE OK`）、`docs/deploy.md` 与 `out/README.md`（启动/防火墙/seed/换 IP 重打/排障）就绪；热点拓扑与真机连通待用户按 `out/README.md` 实测。 |
 | AC-29 | 报告章节完整 | D | ✅ 通过 | [`docs/report.md`](report.md) 全部 10 节已定稿，无 `【待填】` 占位；覆盖项目概述、架构、协议 v1.1、功能实现、原创 Rive 证据、安卓部署与构建结果、分工工作量、四人反思与交付检查；`docs/worklog_D.md` 已追加至 2026-12-25。 |
-| AC-30 | 源码包规范 | D | ✅ 通过 | `tool/package.ps1` 先 `flutter clean`，再打包 `app/`、`server/`、`docs/`、`README.md`、`LICENSE`、`.gitignore`；排除 `memory/`、`build/`、`.dart_tool/`、`.gradle/`、`.kotlin/`、`local.properties`、`key.properties`、`*.jks`、`*.db*`、`uploads/`、日志等并自检压缩包条目。最终版 `Sonl_src.zip`（277 文件；字节数与 SHA-256 见 `out/README.md` §8）已解压扫描无禁用项；解压后服务端 `dart pub get --offline`/`dart analyze`/seed/启动/health/`smoke.dart` 通过（`SMOKE OK`），客户端 `flutter pub get --offline`/`flutter analyze --no-fatal-infos` 0 error/warning（16 条既有 info）。FTP 上传与回读待用户单独确认后执行。 |
+| AC-30 | 源码包规范 | D | ✅ 通过 | `tool/package.ps1` 先 `flutter clean`，再打包 `app/`、`server/`、`docs/`、`README.md`、`LICENSE`、`.gitignore`；排除 `memory/`、`build/`、`.dart_tool/`、`.gradle/`、`.kotlin/`、`local.properties`、`key.properties`、`*.jks`、`*.db*`、`uploads/`、日志等并自检压缩包条目。最终版 `Sonl_src.zip`（文件数、字节数与 SHA-256 见 `out/README.md` §8）已重新打包并解压扫描无禁用项；包内含原创图标资源、转场与 Tab 动效代码与新增测试；解压后服务端 `dart pub get --offline`/`dart analyze` 0 issue/`dart run tool/seed.dart`/启动 health 200/`smoke.dart` `SMOKE OK`，客户端 `flutter pub get --offline`/`flutter analyze --no-fatal-infos --no-pub` 0 error/warning（16 条既有 info）。FTP 上传与回读待用户单独确认后执行。FTP 上传与回读待用户单独确认后执行。 |
 
 ## 遗留问题登记
 

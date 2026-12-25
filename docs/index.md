@@ -8,7 +8,7 @@
 | 场景 | 先看 |
 |---|---|
 | 新人 / Agent 开场 | [`agent-context.md`](agent-context.md)（最小入口、当前状态、任务路由、常用命令） |
-| 现在做到哪一步、接下来做什么 | [`steps.md`](steps.md)（单人收尾清单 Step 0~10：步骤总览、判据、执行记录） |
+| 现在做到哪一步、接下来做什么 | [`steps.md`](steps.md)（单人收尾清单 Step 0~13：步骤总览、判据、执行记录） |
 | 对接接口 / WebSocket / 数据模型 | [`protocol.md`](protocol.md)（冻结契约，唯一真相源） |
 | 跑项目、目录结构、分工边界与规范 | [`development.md`](development.md)（统一开发文档） |
 | 需求范围、评分映射、验收清单 | [`requirements.md`](requirements.md)（需求文档） |
@@ -41,7 +41,7 @@
 
 | 文档 | 讲什么 | 给谁看 | 维护人 | 默认必读 |
 |---|---|---|---|---|
-| [`steps.md`](steps.md) | **现行**单人收尾实施清单（Step 0~10）：步骤总览、每步目标/文件/判据、决策点、执行记录 | 全员（默认加载） | 单人收尾 | ✅ |
+| [`steps.md`](steps.md) | **现行**单人收尾实施清单（Step 0~13）：步骤总览、每步目标/文件/判据、决策点、执行记录 | 全员（默认加载） | 单人收尾 | ✅ |
 | [`steps_server.md`](steps_server.md) | A 部分基线摘要与交接（A0~A7 + A3b + 文件上传 + `typing` 已完成；收尾交接见 `out/README.md`） | 需要对接服务端的人 | — | ❌（按需） |
 | [`steps_core.md`](steps_core.md) | B 部分基线摘要与交接（B0~B7 已完成：含个人/编辑资料/设置与“我的”Tab、样式收口） | 需要了解客户端框架现状的人 | — | ❌（按需） |
 | [`steps_chat.md`](steps_chat.md) | C 部分基线摘要与交接（C0~C7 + 图片消息/离线排队 + `typing` 已完成；真机手动项见 `out/README.md`） | 需要了解聊天核心现状的人 | — | ❌（按需） |

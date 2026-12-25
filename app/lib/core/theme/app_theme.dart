@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../router/sonl_page_transitions.dart';
 import 'colors.dart';
 import 'decorations.dart';
 import 'typography.dart';
@@ -128,40 +129,41 @@ abstract final class AppTheme {
       secondary: textSecondary,
     );
     final isDark = brightness == Brightness.dark;
-    final scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
-      brightness: brightness,
-    ).copyWith(
-      primary: AppColors.primary,
-      onPrimary: AppColors.onPrimary,
-      primaryContainer: isDark
-          ? AppColors.darkPrimaryContainer
-          : AppColors.primaryContainer,
-      onPrimaryContainer: isDark
-          ? AppColors.darkOnPrimaryContainer
-          : AppColors.onPrimaryContainer,
-      secondaryContainer: isDark
-          ? AppColors.darkSecondaryContainer
-          : AppColors.secondaryContainer,
-      onSecondaryContainer: isDark
-          ? AppColors.darkOnSecondaryContainer
-          : AppColors.onSecondaryContainer,
-      surface: surface,
-      onSurface: textPrimary,
-      onSurfaceVariant: textSecondary,
-      surfaceContainerHighest: isDark
-          ? AppColors.darkSurfaceHigh
-          : AppColors.surfaceHigh,
-      outline: textSecondary,
-      error: isDark ? AppColors.darkError : AppColors.error,
-      onError: isDark ? AppColors.darkOnError : AppColors.onError,
-      errorContainer: isDark
-          ? AppColors.darkErrorContainer
-          : AppColors.errorContainer,
-      onErrorContainer: isDark
-          ? AppColors.darkOnErrorContainer
-          : AppColors.onErrorContainer,
-    );
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: AppColors.primary,
+          brightness: brightness,
+        ).copyWith(
+          primary: AppColors.primary,
+          onPrimary: AppColors.onPrimary,
+          primaryContainer: isDark
+              ? AppColors.darkPrimaryContainer
+              : AppColors.primaryContainer,
+          onPrimaryContainer: isDark
+              ? AppColors.darkOnPrimaryContainer
+              : AppColors.onPrimaryContainer,
+          secondaryContainer: isDark
+              ? AppColors.darkSecondaryContainer
+              : AppColors.secondaryContainer,
+          onSecondaryContainer: isDark
+              ? AppColors.darkOnSecondaryContainer
+              : AppColors.onSecondaryContainer,
+          surface: surface,
+          onSurface: textPrimary,
+          onSurfaceVariant: textSecondary,
+          surfaceContainerHighest: isDark
+              ? AppColors.darkSurfaceHigh
+              : AppColors.surfaceHigh,
+          outline: textSecondary,
+          error: isDark ? AppColors.darkError : AppColors.error,
+          onError: isDark ? AppColors.darkOnError : AppColors.onError,
+          errorContainer: isDark
+              ? AppColors.darkErrorContainer
+              : AppColors.errorContainer,
+          onErrorContainer: isDark
+              ? AppColors.darkOnErrorContainer
+              : AppColors.onErrorContainer,
+        );
 
     return ThemeData(
       useMaterial3: true,
@@ -169,6 +171,17 @@ abstract final class AppTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: background,
       textTheme: textTheme,
+      // 全平台统一使用 Sonl 页面转场（淡入 + 轻微上移/缩放，返回反向淡出）。
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: <TargetPlatform, PageTransitionsBuilder>{
+          TargetPlatform.android: SonlPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: SonlPageTransitionsBuilder(),
+          TargetPlatform.iOS: SonlPageTransitionsBuilder(),
+          TargetPlatform.macOS: SonlPageTransitionsBuilder(),
+          TargetPlatform.windows: SonlPageTransitionsBuilder(),
+          TargetPlatform.linux: SonlPageTransitionsBuilder(),
+        },
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         foregroundColor: textPrimary,

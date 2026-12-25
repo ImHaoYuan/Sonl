@@ -4,12 +4,13 @@
 
 | 文件 | 说明 |
 |---|---|
-| `app-release.apk` | Android release APK（已用本地新 keystore 签名，`API_BASE=http://10.190.35.92:8080`）；大小 73,794,820 字节（70.38MB，≤80MB） |
+| `app-release.apk` | Android release APK（已用本地新 keystore 签名，`API_BASE=http://10.190.35.92:8080`；含原创应用图标与页面切换动效）；大小 74,017,629 字节（70.59MB，≤80MB） |
+| `icon_preview.png` | 图标预览拼版（旧版圆角方形 / 圆形自适应 / 深色主题单色与 48~144px 可读性） |
 | `README.md` | 本测试流程说明 |
 
 > 本 APK 内写入的服务端地址为当前电脑局域网 IP **`10.190.35.92:8080`**。如果测试时电脑 IP 变了（例如改用手机热点），请按第 6 节命令用新 IP 重新打包。
 >
-> APK SHA-256：`21DF979BA9C47DBAC1EF21468456FF2814B022597E8CDF76638109E0AB38B474`
+> APK SHA-256：`1ABE88087A8B01E456097ECFCC8451FBAC7387988BAFC44B8434C1F84C9F9F35`
 
 ---
 
@@ -80,6 +81,8 @@ Seed 后：三人互为好友；1 个三人群聊 + 3 个单聊；历史消息�
 4. 底部导航切到“我的”：查看头像、昵称、用户名、个性签名；进入编辑资料修改昵称/签名/内置头像，保存后返回会话列表、联系人、聊天页确认显示已同步。
 5. 设置页：切换深色模式（跟随系统/浅色/深色）并重启 App 确认持久化；开关提示音；退出登录。
 6. 打开“消息”页顶栏的群聊入口与搜索入口，确认均可返回。
+7. 桌面/应用列表图标：应为粉渐变底 + 白色云朵聊天气泡 + 三枚粉色圆点；Android 8+ 上观察圆形/自适应图标无裁切；Android 13+ 开启“主题图标”后确认单色云朵生效（预览见 `out/icon_preview.png`）。
+8. 页面切换动效：进入聊天/搜索/群聊/编辑资料/设置时新页淡入并轻微上移，返回时快速淡出且回到原页面；底部“消息 / 联系人 / 我的”切换时交叉淡入淡出、原 Tab 列表位置与状态保留；系统开启“移除动画/减弱动态效果”时直接呈现不卡顿。
 
 ### 4.2 好友、会话与搜索
 
@@ -156,18 +159,22 @@ Copy-Item build\app\outputs\flutter-apk\app-release.apk D:\VibeCoding\Sonl\out\a
 ## 7. 本次打包信息
 
 - 构建命令：`flutter build apk --release --dart-define=API_BASE=http://10.190.35.92:8080`
-- 构建结果：成功，`app-release.apk` 73,794,820 字节（70.38MB），已复制到 `out/app-release.apk`
-- 签名：本地新生成 keystore（`app/android/sonl-release.jks`，别名 `sonl`，RSA 2048，V2 签名验证通过）
-- Manifest：已补齐 `INTERNET`、`ACCESS_NETWORK_STATE`、`POST_NOTIFICATIONS`，并允许明文 HTTP（`usesCleartextTraffic=true`，用于局域网 `http://<IP>:8080`）
+- 构建结果：成功，`app-release.apk` 74,017,629 字节（70.59MB），已复制到 `out/app-release.apk`
+- SHA-256：`1ABE88087A8B01E456097ECFCC8451FBAC7387988BAFC44B8434C1F84C9F9F35`
+- 签名：本地 keystore（`app/android/sonl-release.jks`，别名 `sonl`，RSA 2048，V2 签名验证通过，证书 `CN=Sonl, OU=SW1005, O=Sonl`）
+- Manifest：已补齐 `INTERNET`、`ACCESS_NETWORK_STATE`、`POST_NOTIFICATIONS`，并允许明文 HTTP（`usesCleartextTraffic=true`，用于局域网 `http://<IP>:8080`）；`android:icon="@mipmap/ic_launcher"`、`android:roundIcon="@mipmap/ic_launcher_round"`
 - 构建配置：`compileSdk = 37`、`isCoreLibraryDesugaringEnabled = true`、`ndkVersion = "30.0.16138531"`、`kotlin.incremental = false`、release 使用 `key.properties` 签名
+- 图标与动效（2026-12-25 Step 11~13 重建）：原创图标由 `tool/generate_icon.py` 生成，含 5 套密度 `ic_launcher`（旧版圆角）/`ic_launcher_round`/`ic_launcher_background`/`ic_launcher_foreground`/`ic_launcher_monochrome` 及 `mipmap-anydpi-v26`、`mipmap-anydpi-v33`（含 `<monochrome>`）自适应 XML；`aapt2` 确认 APK 内 5 个 mipmap 条目与 26/33 自适应配置，13 个 PNG 与生成文件字节一致；`libapp.so` 3 个 ABI 均检出 `SonlPageTransitionsBuilder`、`AnimatedIndexedStack`、`animated-indexed-stack-item` 与 `API_BASE` 字面量；图标资源编译与打包均通过。
+- 测试基线：客户端 `flutter test` 118 项通过（33 个测试文件，含新增转场/Tab 切换 5 项）、`flutter analyze` 0 error/warning（16 条既有 info）
+- 环境备注：重建首次因 `pubspec.lock`/包配置回退清华镜像 `%47` 缓存目录致 `rive_common` CMake 失败，执行 `PUB_HOSTED_URL=https://pub.flutter-io.cn flutter pub get` 后恢复（`pubspec.lock` 与已提交版本一致），再以 `FLUTTER_STORAGE_BASE_URL=https://storage.flutter-io.cn` 构建成功。
 - 真机安装与完整链路验证由你手动完成（本文件第 1~5 节）；若发现问题可把现象/日志发回继续修复。
 
 ## 8. 源码提交包信息
 
 - 产物：项目根目录 `Sonl_src.zip`（不在 `out/` 内，也不进入源码包自身；已排除 `memory/`、`.git/`、`build/`、`.dart_tool/`、签名、数据库、上传目录、`out/` 等）。
 - 打包命令（项目根目录）：`powershell -ExecutionPolicy Bypass -File tool\package.ps1`（先 `flutter clean`，压缩后自动校验压缩包条目）。
-- 文件数：**277**
-- 大小：**1,014,713 字节**
-- SHA-256：`8A16A41819983E1F4E7C4267D5B87A08D41EF04B206B41E2F9192C83E71084C2`
-- 解压复验（2026-12-25）：顶层仅 `app/`、`server/`、`docs/`、`README.md`、`LICENSE`、`.gitignore`；禁用项扫描 NONE；包内为 Step 10 校准后的最终文档。服务端解压后 `dart pub get --offline`、`dart analyze` 0 issue、`dart run tool/seed.dart`、启动 `/api/health` 200、`dart tool/smoke.dart` 输出 `SMOKE OK`；客户端 `flutter pub get --offline` 通过、`flutter analyze --no-fatal-infos --no-pub` 退出码 0（0 error/warning，16 条既有 info）。
+- 文件数：**305**（打包脚本统计的非空条目；解压共 319 个文件含空 `.gitkeep` 等）
+- 大小：**1,255,325 字节**
+- SHA-256：`92D01D16CD3594FDBDEE86BF7F8E2A8F63953D8A66AA8018C77016D9C2022729`
+- 解压复验（2026-12-25 Step 13）：顶层仅 `app/`、`server/`、`docs/`、`README.md`、`LICENSE`、`.gitignore`；禁用项扫描 NONE；包内为 Step 13 校准后的最终文档，并含 `app/lib/core/router/sonl_page_transitions.dart`、`app/lib/core/widgets/animated_indexed_stack.dart`、新增转场/Tab 测试（共 33 个测试文件）及 25 个图标 PNG + 4 个 `mipmap-anydpi-v26|v33` XML（`tool/generate_icon.py` 按既有打包范围不入包）。解压后服务端 `dart pub get --offline`、`dart analyze` 0 issue、`dart run tool/seed.dart`、临时库启动 `/api/health` 200、`dart tool/smoke.dart` 输出 `SMOKE OK`；客户端 `flutter pub get --offline` 通过、`flutter analyze --no-fatal-infos --no-pub` 退出码 0（0 error/warning，16 条既有 info）、`flutter test --no-pub` 118 项全部通过。
 - 待办：FTP 上传（`172.16.3.242 / upload_2907 / SW1005/教学班/`）与回读核对待用户单独确认；课堂演示前若重新打包，请以上述命令输出的新文件数/大小/哈希为准并同步本文件。

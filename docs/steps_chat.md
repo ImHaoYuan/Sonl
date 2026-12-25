@@ -17,7 +17,7 @@
 | C6 | 长列表分页与千条消息组件级验证；图片消息/缓存/失败重试；断网离线提示、`queued` 排队发送与恢复补发 | ✅ 2026-12-25（Step 5） |
 | C7 | 发送反馈、`send_delight.riv` 触发、交互测试与聊天验收说明更新 | ✅ 2026-12-25（Step 3 / Step 8） |
 
-当前验证基线：`flutter test` **113 项通过**、`flutter analyze` 0 error/warning（16 条既有 info）；聊天相关 `ACCEPTANCE.md` 已同步图片/离线排队/typing 状态。
+当前验证基线：`flutter test` **118 项通过**（33 个测试文件）、`flutter analyze` 0 error/warning（16 条既有 info）；聊天相关 `ACCEPTANCE.md` 已同步图片/离线排队/typing 状态。
 
 ## 收尾交接结论
 

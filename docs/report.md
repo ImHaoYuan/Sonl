@@ -26,6 +26,7 @@ Sonl 是一款基于 Flutter 的即时通信应用，采用 **Flutter 客户端 
 - **记录与搜索**：SQLite 本地持久化、会话内/全局搜索、分组展示、关键字高亮与消息定位。
 - **原创 Rive 动画**：登录成功、空状态、发送惊喜、通知铃铛 4 处状态机交互。
 - **主题与适配**：统一粉色系色板/圆角/云朵装饰、组件库、深色模式、360dp 小屏适配。
+- **图标与动效**：原创粉色渐变云朵聊天气泡应用图标（旧版圆角/圆形 + Android 8+ 自适应 + Android 13 单色主题图标）；全局页面转场（新页淡入 + 轻微上移/缩放、旧页淡出，返回约 220ms）与底部三 Tab 切换交叉淡入淡出（保活页面状态，隐藏页禁交互/语义/Ticker）。
 
 **评分对应**：及时通信 10（A）、页面 10（B）、安卓部署 10（D）、私聊群聊与提示 10（C）、记录搜索 10（D）、Rive 10（D）、样式 10（B）、综合报告 10（D 汇总）、工作量 20（全员）。
 
@@ -192,10 +193,11 @@ REST 与 WS 帧已全部上线；`docs/protocol.md` §3.1、§4.1 的状态列�
 **实际构建结果**：
 
 - 命令：`flutter build apk --release --dart-define=API_BASE=http://10.190.35.92:8080`
-- 产物：`out/app-release.apk`，73,794,820 字节（70.38MB，≤80MB）
+- 产物：`out/app-release.apk`，74,017,629 字节（70.59MB，≤80MB）
 - 签名校验：`apksigner verify` 通过（APK Signature Scheme v2，1 个签名者，证书 `CN=Sonl, OU=SW1005, O=Sonl, L=Local, ST=Local, C=CN`，RSA 2048）
 - API 地址注入：`lib/arm64-v8a/libapp.so` 中可检出 `http://10.190.35.92:8080`
-- SHA-256：`21DF979BA9C47DBAC1EF21468456FF2814B022597E8CDF76638109E0AB38B474`
+- 图标与动效（2026-12-25 Step 11~13 重建）：原创图标由 `tool/generate_icon.py` 生成，覆盖 5 套密度 `ic_launcher`/`ic_launcher_round`/`ic_launcher_background`/`ic_launcher_foreground`/`ic_launcher_monochrome` 与 `mipmap-anydpi-v26|v33` 自适应/单色 XML，Manifest 写入 `roundIcon`；APK 内 13 个图标 PNG 与生成文件字节一致，`aapt2` 确认 5 个 mipmap 条目及 `anydpi-v26`/`anydpi-v33` 配置；3 个 ABI 的 `libapp.so` 均检出 `SonlPageTransitionsBuilder`、`AnimatedIndexedStack`；`flutter analyze` 0 error/warning（16 条既有 info）、`flutter test` 33 个文件 118 项全通过。
+- SHA-256：`1ABE88087A8B01E456097ECFCC8451FBAC7387988BAFC44B8434C1F84C9F9F35`
 
 **演示与手动测试**：
 
@@ -209,9 +211,9 @@ REST 与 WS 帧已全部上线；`docs/protocol.md` §3.1、§4.1 的状态列�
 | 角色 | 成员 | 主要交付 | 完成情况与量化证据 |
 |---|---|---|---|
 | A 服务端与通信 | 成员 A（服务端与通信） | WebSocket 网关、鉴权、消息路由、离线补拉、文件上传、typing、日志/加固/seed/烟测 | A0~A7 + A3b 全部实现；`server/` 15 个测试文件 **101 项全通过**，`dart analyze` 0 issue，烟测 `SMOKE OK`；协议 v1.1 维护与变更记录 |
-| B 客户端框架与账号 | 成员 B（客户端框架与账号） | 工程骨架、主题组件、登录注册、个人/设置、会话/联系人/群/搜索页面与深色/360dp 收口 | B0~B7 全部实现；`flutter test` 113 项通过中的 smoke/profile/settings/contacts/groups/conversation/widgets/theme/ui_audit 等用例；`docs/ui-audit.md` 对照记录 |
-| C 聊天核心交互 | 成员 C（聊天核心交互） | WS 客户端、会话页、单聊/群聊收发、未读/横幅/通知、typing、图片消息与离线排队 | C0~C7 全部实现；`flutter test` 113 项通过中的 chat/ws/image/unread/history/group 等用例；`app/test/features/chat/ACCEPTANCE.md` 自查表 |
-| D 记录搜索 + Rive + 部署 + 报告 | 成员 D（记录搜索 + Rive + 部署 + 报告） | 本地 SQLite 持久化与搜索、4 个原创 Rive、样式/离线排队单人收尾、安卓打包部署、验收与综合报告 | D0~D4 + 单人收尾 Step 0~10；本地/搜索/Rive 测试通过；release APK 70.38MB 签名通过；验收表 AC-01~AC-30 逐项证据；本报告与源码打包脚本 |
+| B 客户端框架与账号 | 成员 B（客户端框架与账号） | 工程骨架、主题组件、登录注册、个人/设置、会话/联系人/群/搜索页面与深色/360dp 收口 | B0~B7 全部实现；`flutter test` 118 项通过中的 smoke/profile/settings/contacts/groups/conversation/widgets/theme/ui_audit 等用例；`docs/ui-audit.md` 对照记录 |
+| C 聊天核心交互 | 成员 C（聊天核心交互） | WS 客户端、会话页、单聊/群聊收发、未读/横幅/通知、typing、图片消息与离线排队 | C0~C7 全部实现；`flutter test` 118 项通过中的 chat/ws/image/unread/history/group 等用例；`app/test/features/chat/ACCEPTANCE.md` 自查表 |
+| D 记录搜索 + Rive + 部署 + 报告 | 成员 D（记录搜索 + Rive + 部署 + 报告） | 本地 SQLite 持久化与搜索、4 个原创 Rive、样式/离线排队单人收尾、安卓打包部署、验收与综合报告 | D0~D4 + 单人收尾 Step 0~13（含原创应用图标与页面切换动效、APK 重建）；本地/搜索/Rive/图标动效测试通过；release APK 70.59MB 签名通过；验收表 AC-01~AC-30 逐项证据；本报告与源码打包脚本 |
 
 说明：报告不虚构成员真实姓名；提交前可由各成员在封面/反思处自行替换为本人姓名。工作量评分依据为提交记录、每日工作日志与答辩情况；D 的工作日志见 [`docs/worklog_D.md`](worklog_D.md)，其余角色工作见 `docs/archive/`、git 提交记录与 `docs/steps.md` 执行记录。
 
@@ -231,14 +233,14 @@ C 部分负责 WS 客户端、会话页、单聊/群聊收发、提示与后续�
 
 ### 成员 D（记录搜索 + Rive + 部署 + 报告）
 
-D 部分覆盖本地记录与搜索、4 个原创 Rive、样式与图片/离线排队收尾、安卓打包部署、验收与报告。前期在 B/C 尚未合入时先把本地表结构、搜索契约和 Rive 状态机输入写成文档，使后续接入不必反复改接口；搜索上把 `%`/`_` 转义、300ms 防抖、过期结果丢弃、分组限制与 `msgId` 定位做进 DAO/Controller 测试，避免只靠页面手测。Rive 方面用 OpenRive 从空白模板搭建四个工程并逐个诊断，过程中发现默认字体缺 CJK 字形导致内嵌中文显示方块且体积膨胀，于是改成“动效纯图形、文案由 UI 层提供”，导出体积降到 1~5KB，同时把 4 处业务触发全部接入并补集成测试。后期单人收尾还补齐了个人/设置页、联系人实时在线、图片消息与离线排队、typing 与发布配置。部署阶段最大的教训是“环境问题也是交付问题”：镜像路径中的 `%47`、引擎制品缺失、跨盘 Kotlin 缓存都会让看起来就绪的工程打不出 release，必须把修复写进 `docs/deploy.md` 与 `out/README.md` 才能复现。目前 release APK 70.38MB 已生成并放入 `out/`，签名校验通过；真机测试与 FTP 上传由用户后续完成，报告中已如实登记未完成项与证据边界。
+D 部分覆盖本地记录与搜索、4 个原创 Rive、样式与图片/离线排队收尾、安卓打包部署、验收与报告。前期在 B/C 尚未合入时先把本地表结构、搜索契约和 Rive 状态机输入写成文档，使后续接入不必反复改接口；搜索上把 `%`/`_` 转义、300ms 防抖、过期结果丢弃、分组限制与 `msgId` 定位做进 DAO/Controller 测试，避免只靠页面手测。Rive 方面用 OpenRive 从空白模板搭建四个工程并逐个诊断，过程中发现默认字体缺 CJK 字形导致内嵌中文显示方块且体积膨胀，于是改成“动效纯图形、文案由 UI 层提供”，导出体积降到 1~5KB，同时把 4 处业务触发全部接入并补集成测试。后期单人收尾还补齐了个人/设置页、联系人实时在线、图片消息与离线排队、typing 与发布配置。部署阶段最大的教训是“环境问题也是交付问题”：镜像路径中的 `%47`、引擎制品缺失、跨盘 Kotlin 缓存都会让看起来就绪的工程打不出 release，必须把修复写进 `docs/deploy.md` 与 `out/README.md` 才能复现。目前 release APK 70.59MB 已生成并放入 `out/`，签名校验通过；收尾阶段还补齐了原创应用图标（旧版/自适应/Android 13 单色）与全局页面转场、底部 Tab 平滑切换（测试增至 33 个文件 118 项）并重建 APK；真机测试与 FTP 上传由用户后续完成，报告中已如实登记未完成项与证据边界。
 
 ## 9. 交付清单
 
 - [x] `app/` Flutter 客户端源码（`flutter clean` 后由 `tool/package.ps1` 打包）
 - [x] `server/` 服务端源码
 - [x] `docs/report.md` 综合报告（已补齐占位）
-- [x] release APK（`out/app-release.apk`，70.38MB，本地 keystore 签名，已复制到 `out/`）
+- [x] release APK（`out/app-release.apk`，70.59MB，本地 keystore 签名，含原创图标与页面切换动效，已复制到 `out/`）
 - [ ] 演示录屏备份（待用户真机演示时录制，建议 3 分钟完整链路）
 - [x] 4 个原创 `.riv` 资产与制作记录（`app/assets/rive/`、`docs/rive/`）
 - [x] 源码包 `Sonl_src.zip` 已由 `tool/package.ps1` 生成并解压复验（已排除 `memory/`、`build/`、`.dart_tool/`、`key.properties`、`*.jks`、数据库与上传目录；解压后 `dart pub get --offline` + 启动 / `flutter pub get --offline` + `flutter analyze` 通过）
@@ -249,7 +251,7 @@ D 部分覆盖本地记录与搜索、4 个原创 Rive、样式与图片/离线�
 
 - 验收自测表（AC-01~AC-30 逐项状态与证据）：[`docs/acceptance.md`](acceptance.md)
 - 服务端测试：`server/test/` 15 个文件、101 项；最近复跑：`dart analyze` 0 issue、`dart test` 101 项全通过、临时库烟测 `SMOKE OK`。
-- 客户端测试：`app/test/` 31 个测试文件、113 项；最近复跑：`flutter analyze` 0 error/warning（16 条既有 info）、`flutter test` 113 项全通过。
+- 客户端测试：`app/test/` 33 个测试文件、118 项；最近复跑：`flutter analyze` 0 error/warning（16 条既有 info）、`flutter test` 118 项全通过。
 - Rive 资产与原创记录：[`docs/rive/README.md`](rive/README.md)、[`docs/rive/rive-projects.json`](rive/rive-projects.json)
 - 部署与构建记录：[`docs/deploy.md`](deploy.md)、[`out/README.md`](../out/README.md)
 - 样式/主题对照：[`docs/ui-audit.md`](ui-audit.md)

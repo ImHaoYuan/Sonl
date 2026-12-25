@@ -112,9 +112,9 @@ git push
 ## 4. 提交与答辩总检查（D7 / D8 用）
 
 - [x] `docs/report.md` 定稿（Markdown 电子版；导出 PDF/Word 时按需转换），含：实现与核心功能点（5 分）+ 每人个人总结反思（5 分）
-- [x] 源码 `Sonl_src.zip` 已按规范打包（277 个文件；最终字节数与 SHA-256 见 `out/README.md` §8），已解压复验（服务端 `dart pub get --offline` + 启动 + 烟测 `SMOKE OK`；客户端 `flutter pub get --offline` + `flutter analyze` 0 error/warning、16 条既有 info）
+- [x] 源码 `Sonl_src.zip` 已按规范打包（文件数、字节数与 SHA-256 见 `out/README.md` §8；含原创图标资源与页面切换动效），已解压复验（服务端 `dart pub get --offline` + 启动 + 烟测 `SMOKE OK`；客户端 `flutter pub get --offline` + `flutter analyze` 0 error/warning、16 条既有 info）
 - [ ] 上传 FTP：`172.16.3.242 / upload_2907 / SW1005/教学班/`（源码包 + 报告电子版），上传后回读文件列表并截图留档（**上传前需用户单独确认**）
 - [x] 包内无 `memory/`、`.git/`、`build/`、`.dart_tool/`、`key.properties`、`*.jks`、`*.db`、上传目录（打包脚本自检 + 解压扫描均通过）
-- [x] `out/app-release.apk`（70.38MB，V2 签名）与手动测试流程 `out/README.md` 已备齐；真机安装/主链路/通知/热点由用户按 `out/README.md` 执行
+- [x] `out/app-release.apk`（70.59MB，V2 签名，含原创应用图标与页面切换动效）与手动测试流程 `out/README.md` 已备齐；真机安装/主链路/通知/热点由用户按 `out/README.md` 执行
 - [ ] 演示设备、热点、录屏（建议 3 分钟完整链路）与课堂彩排：待用户真机测试时录制与演练
 - [ ] 每人能讲清自己的 8 个 Step、对应评分项、以及"为什么这么做"（答辩前按 `docs/handbook.md` §3.2 分工过一遍）

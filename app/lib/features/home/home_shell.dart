@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/providers.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/decorations.dart';
+import '../../core/widgets/animated_indexed_stack.dart';
 import '../../core/widgets/unread_badge.dart';
 import '../../core/ws/ws_client.dart';
 import '../auth/auth_controller.dart';
@@ -74,7 +75,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       body: SafeArea(
         top: false,
         child: LoginSuccessCelebration(
-          child: IndexedStack(
+          child: AnimatedIndexedStack(
             index: _index,
             children: const [
               ConversationListPage(),

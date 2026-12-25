@@ -18,7 +18,7 @@
 | B7 | 样式、加载/空/错误三态、360×740 深/浅色无溢出、语义色对比度、模板对照与组件示例 | ✅ 2026-12-25（Step 4） |
 | C5 协作 | 联系人页监听 `chatActivityProvider.presence` 与 WS 连接状态，实时在线/断线回退 REST | ✅ 2026-12-25（Step 2） |
 
-当前验证基线：`flutter test` **113 项通过**（31 个测试文件）、`flutter analyze` 0 error/warning（16 条既有 info）。
+当前验证基线：`flutter test` **118 项通过**（33 个测试文件）、`flutter analyze` 0 error/warning（16 条既有 info）。
 
 ## 收尾交接结论
 
